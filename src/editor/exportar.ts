@@ -73,6 +73,7 @@ export async function exportarVideo(
   calidad: Calidad,
   onProgreso: (fraccion: number) => void,
   senal: AbortSignal,
+  fps = 30,
 ): Promise<{ blob: Blob; ext: string }> {
   const salida = formatoSalida();
   if (!salida) throw new Error("Este navegador no puede exportar video. Usa Chrome o Edge en una computadora.");
@@ -91,7 +92,6 @@ export async function exportarVideo(
   const ac = new AudioContext();
   await ac.resume().catch(() => {});
   const destino = ac.createMediaStreamDestination();
-  const fps = 30;
   const stream = lienzo.captureStream(fps);
   let fuente: AudioBufferSourceNode | null = null;
   if (mezcla) {
@@ -102,7 +102,7 @@ export async function exportarVideo(
   }
   const rec = new MediaRecorder(stream, {
     mimeType: salida.mime,
-    videoBitsPerSecond: calidad >= 1080 ? 10_000_000 : 6_000_000,
+    videoBitsPerSecond: (calidad >= 1080 ? 10_000_000 : 6_000_000) * (fps > 30 ? 1.5 : 1),
     audioBitsPerSecond: 192_000,
   });
   const trozos: Blob[] = [];

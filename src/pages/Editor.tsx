@@ -3,32 +3,39 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft, AudioLines, Check, Copy, Download, Film, ImageIcon, Loader2, Magnet, Music, Pause, Play, Plus, Redo2,
   Scissors, SkipBack, Trash2, Type, Undo2, Upload, Volume2, VolumeX, ZoomIn, ZoomOut,
+  Mic, Snowflake, Smile, LayoutTemplate, FlipHorizontal2, FlipVertical2, Captions, ArrowLeftToLine, ArrowRightToLine, Square,
 } from "lucide-react";
 import { Modal, useToast } from "../components/ui";
 import { Fondo } from "../components/Layout";
 import { DEMO } from "../api";
 import LineaTiempo from "../editor/LineaTiempo";
 import { Motor } from "../editor/motor";
-import { descargar, extraerAudio, importarArchivo, olvidarBuffer, sinExtension } from "../editor/medios";
+import { capturarFotograma, descargar, extraerAudio, importarArchivo, olvidarBuffer, sinExtension } from "../editor/medios";
+import { aplicarPlantilla, duracionPlantilla, PLANTILLAS, type Plantilla } from "../editor/plantillas";
 import { borrarArchivo, cargarProyecto, guardarArchivo, guardarProyecto } from "../editor/almacen";
 import { exportarAudio, exportarVideo, formatoSalida, medidasSalida, type Calidad } from "../editor/exportar";
 import {
-  compactarPrincipal, durClip, duracionProyecto, FILTROS_BASE, finClip, FORMATOS, nuevoClip, PISTAS, PRESETS_FILTRO, TEXTO_BASE, tiempo, uid,
-  type Animacion, type Clip, type EstiloTexto, type Formato, type Medio, type PistaId, type Proyecto,
+  ANIMACIONES, compactarPrincipal, durClip, duracionProyecto, EFECTOS, FILTROS_BASE, finClip, FORMATOS, nuevoClip, PISTAS, pistaLibre, PRESETS_FILTRO,
+  RECORTE_BASE, TEXTO_BASE, tiempo, TRANSICIONES, uid,
+  type Clip, type EstiloTexto, type Formato, type Medio, type PistaId, type Proyecto,
 } from "../editor/tipos";
 
 const FUENTES = ["Geist", "Instrument Serif", "Arial Black", "Georgia", "Impact", "Courier New"];
 const VELOCIDADES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
-const ANIMACIONES: { id: Animacion; nombre: string }[] = [
-  { id: "ninguna", nombre: "Ninguna" }, { id: "fundido", nombre: "Fundido" }, { id: "subir", nombre: "Subir" }, { id: "zoom", nombre: "Zoom" },
-];
 const PLANTILLAS_TEXTO: { nombre: string; estilo: Partial<EstiloTexto>; y: number }[] = [
   { nombre: "Título", estilo: { contenido: "Título llamativo", tamano: 7, negrita: true, contorno: "#000000" }, y: -0.3 },
   { nombre: "Subtítulo", estilo: { contenido: "Escribe tu subtítulo", tamano: 4, negrita: false, fondo: "rgba(0,0,0,0.55)", contorno: "" }, y: 0.3 },
   { nombre: "Precio / oferta", estilo: { contenido: "OFERTA\n$49.900", tamano: 7.5, color: "#111111", fondo: "#facc15", contorno: "", fuente: "Arial Black" }, y: 0.12 },
   { nombre: "Llamado a la acción", estilo: { contenido: "Escríbenos por WhatsApp 👇", tamano: 4.5, color: "#ffffff", fondo: "#16a34a", contorno: "" }, y: 0.38 },
   { nombre: "Elegante", estilo: { contenido: "Nueva colección", tamano: 8, fuente: "Instrument Serif", negrita: false, contorno: "" }, y: -0.1 },
+  { nombre: "Etiqueta NUEVO", estilo: { contenido: "NUEVO", tamano: 5, color: "#ffffff", fondo: "#7c3aed", contorno: "", fuente: "Arial Black" }, y: -0.38 },
+  { nombre: "Descuento", estilo: { contenido: "-30%", tamano: 12, color: "#ffffff", fondo: "", contorno: "#dc2626", fuente: "Impact" }, y: 0 },
+  { nombre: "Envío gratis", estilo: { contenido: "🚚 Envío gratis", tamano: 4.4, color: "#111111", fondo: "#ffffff", contorno: "" }, y: 0.38 },
+  { nombre: "Últimas unidades", estilo: { contenido: "¡Últimas unidades!", tamano: 5, color: "#ffffff", fondo: "#dc2626", contorno: "" }, y: -0.34 },
+  { nombre: "Pago contra entrega", estilo: { contenido: "💵 Paga al recibir", tamano: 4.4, color: "#111111", fondo: "#facc15", contorno: "" }, y: 0.3 },
 ];
+const STICKERS = ["🔥", "⭐", "💯", "✅", "❤️", "😍", "🤩", "😱", "👇", "👉", "👆", "🛒", "💰", "💵", "🎁", "⚡", "📦", "🚚", "💥", "✨", "🏷️", "📲", "💬", "👏", "🙌", "🆕", "🎉", "💎", "🛍️", "⏰"];
+type Panel = "medios" | "plantillas" | "texto" | "stickers" | "audio";
 
 const esMedia = (c: Clip) => c.tipo === "video" || c.tipo === "audio";
 
@@ -52,6 +59,13 @@ function Segmentos<T extends string | number>({ opciones, valor, onCambio }: { o
     </div>
   );
 }
+function Opciones<T extends string>({ opciones, valor, onCambio }: { opciones: { id: T; nombre: string }[]; valor: T; onCambio: (v: T) => void }) {
+  return (
+    <div className="ed-opciones">
+      {opciones.map((o) => <button key={o.id} className={o.id === valor ? "on" : ""} onClick={() => onCambio(o.id)}>{o.nombre}</button>)}
+    </div>
+  );
+}
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const seg = (v: number) => `${v.toFixed(1)} s`;
 
@@ -59,6 +73,7 @@ const seg = (v: number) => `${v.toFixed(1)} s`;
 function Exportar({ proyecto, onCerrar }: { proyecto: Proyecto; onCerrar: () => void }) {
   const toast = useToast();
   const [calidad, setCalidad] = useState<Calidad>(1080);
+  const [fps, setFps] = useState<30 | 60>(30);
   const [estado, setEstado] = useState<"listo" | "video" | "audio" | "hecho">("listo");
   const [progreso, setProgreso] = useState(0);
   const [resultado, setResultado] = useState<{ url: string; blob: Blob; nombre: string } | null>(null);
@@ -75,7 +90,7 @@ function Exportar({ proyecto, onCerrar }: { proyecto: Proyecto; onCerrar: () => 
     setEstado("video");
     setProgreso(0);
     try {
-      const { blob, ext } = await exportarVideo(proyecto, calidad, setProgreso, control.current.signal);
+      const { blob, ext } = await exportarVideo(proyecto, calidad, setProgreso, control.current.signal, fps);
       setResultado({ url: URL.createObjectURL(blob), blob, nombre: `${proyecto.nombre}.${ext}` });
       setEstado("hecho");
     } catch (e) {
@@ -129,6 +144,7 @@ function Exportar({ proyecto, onCerrar }: { proyecto: Proyecto; onCerrar: () => 
           <div className="field">
             <label>Calidad</label>
             <Segmentos opciones={[{ id: 720 as Calidad, nombre: "720p · más liviano" }, { id: 1080 as Calidad, nombre: "1080p · máxima" }]} valor={calidad} onCambio={setCalidad} />
+            <Segmentos opciones={[{ id: 30 as const, nombre: "30 fps" }, { id: 60 as const, nombre: "60 fps · más fluido" }]} valor={fps} onCambio={setFps} />
             <span className="hint">{m.ancho} × {m.alto} px · {salida ? salida.ext.toUpperCase() : "no disponible en este navegador"}</span>
           </div>
           <button className="btn glow lg block" disabled={!salida || dur <= 0} onClick={video}><Film size={17} /> Exportar video</button>
@@ -148,7 +164,9 @@ export default function Editor() {
   const [p, setP] = useState<Proyecto | null>(null);
   const [noExiste, setNoExiste] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
-  const [panel, setPanel] = useState<"medios" | "texto">("medios");
+  const [panel, setPanel] = useState<Panel>("medios");
+  const [plantilla, setPlantilla] = useState<Plantilla | null>(null);
+  const [grabando, setGrabando] = useState<MediaRecorder | null>(null);
   const [filtro, setFiltro] = useState<"todo" | "video" | "audio" | "imagen">("todo");
   const [pps, setPps] = useState(60);
   const [iman, setIman] = useState(true);
@@ -295,7 +313,8 @@ export default function Editor() {
 
   const agregarTexto = (plantilla: (typeof PLANTILLAS_TEXTO)[number]) => {
     aplicar((x) => {
-      const c = nuevoClip("texto", "texto", motor.current?.t ?? 0, undefined, 3);
+      const t0 = motor.current?.t ?? 0;
+      const c = nuevoClip("texto", pistaLibre(x.clips, ["texto", "texto2"], t0, 3), t0, undefined, 3);
       c.texto = { ...TEXTO_BASE, ...plantilla.estilo };
       c.y = plantilla.y;
       setSel(c.id);
@@ -361,6 +380,149 @@ export default function Editor() {
     toast("Audio separado en su propia pista");
   }, [sel, aplicar, medioDe, toast]);
 
+  const agregarSticker = (emoji: string) => {
+    aplicar((x) => {
+      const t0 = motor.current?.t ?? 0;
+      const c = nuevoClip("texto", pistaLibre(x.clips, ["texto", "texto2"], t0, 3), t0, undefined, 3);
+      c.texto = { ...TEXTO_BASE, contenido: emoji, tamano: 12, contorno: "", negrita: false };
+      c.y = -0.22;
+      c.x = 0.22;
+      c.animEntrada = "pop";
+      c.efecto = "pulso";
+      setSel(c.id);
+      return { ...x, clips: [...x.clips, c] };
+    });
+  };
+
+  /** Subtítulos desde un guion: una frase por línea (o por punto) repartidas a lo largo del video. */
+  const crearSubtitulos = (guion: string) => {
+    const frases = guion.split(/\n+|(?<=[.!?¡¿])\s+/).map((f) => f.trim()).filter(Boolean);
+    if (!frases.length) return;
+    aplicar((x) => {
+      const total = duracionProyecto(x);
+      const resto = x.clips.filter((c) => !c.subtitulo);
+      const pistaSub: PistaId = resto.some((c) => c.pista === "texto2") && !resto.some((c) => c.pista === "texto") ? "texto" : "texto2";
+      const pesos = frases.map((f) => Math.max(2, f.split(/\s+/).length));
+      const suma = pesos.reduce((a, b) => a + b, 0);
+      let t = 0;
+      const nuevos = frases.map((f, i) => {
+        const d = total > 0 ? (total * pesos[i]) / suma : Math.max(1.5, pesos[i] * 0.42);
+        const c = nuevoClip("texto", pistaSub, t, undefined, d);
+        c.texto = { ...TEXTO_BASE, contenido: f, tamano: 4.2, fondo: "rgba(0,0,0,0.6)", contorno: "", negrita: true };
+        c.y = 0.3;
+        c.animEntrada = "pop";
+        c.subtitulo = true;
+        t += d;
+        return c;
+      });
+      return { ...x, clips: [...x.clips.filter((c) => !c.subtitulo), ...nuevos] };
+    });
+    toast(`${frases.length} subtítulos creados`);
+  };
+
+  /** Congelar fotograma (como CapCut): corta el clip en el cabezal e inserta una foto fija de 2 s. */
+  const congelar = async () => {
+    const x = pRef.current, mo = motor.current;
+    if (!x || !mo) return;
+    const t = mo.t;
+    const bajo = (y: Clip) => y.tipo === "video" && t >= y.pos && t < finClip(y);
+    const c = x.clips.find((y) => y.id === sel && bajo(y)) ?? x.clips.find((y) => y.pista === "principal" && bajo(y)) ?? x.clips.find(bajo);
+    const md = medioDe(c ?? null);
+    if (!c || !md || t < c.pos || t >= finClip(c)) { toast("Pon el cabezal sobre un video para congelar ese fotograma", "error"); return; }
+    try {
+      const local = c.entrada + (t - c.pos) * c.velocidad;
+      const f = await capturarFotograma(md, local);
+      const img = await importarArchivo(f);
+      await guardarArchivo(img.id, f);
+      aplicar((p0) => {
+        const fija: Clip = { ...nuevoClip("imagen", c.pista, t, img, 2), encaje: c.encaje, escala: c.escala, x: c.x, y: c.y, rotacion: c.rotacion, filtros: { ...c.filtros }, volteoH: c.volteoH, volteoV: c.volteoV, recorte: { ...c.recorte } };
+        let clips: Clip[];
+        if (t - c.pos < 0.05) {
+          fija.pos = c.pos - 0.0001;
+          clips = c.pista === "principal" ? [...p0.clips, fija] : [...p0.clips.map((y) => (y.id === c.id ? { ...y, pos: y.pos + 2 } : y)), fija];
+        } else {
+          const a: Clip = { ...c, salida: local, fadeOut: 0, animSalida: "ninguna" };
+          const b: Clip = { ...c, id: uid(), pos: c.pista === "principal" ? t + 0.0001 : t + 2, entrada: local, fadeIn: 0, animEntrada: "ninguna", transicion: "ninguna" };
+          clips = [...p0.clips.flatMap((y) => (y.id === c.id ? [a, b] : [y])), fija];
+        }
+        setSel(fija.id);
+        return { ...p0, medios: [...p0.medios, img], clips: compactarPrincipal(clips) };
+      });
+      toast("Fotograma congelado (2 s)");
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
+  };
+
+  /** Recorta el clip hasta el cabezal: Q quita lo de la izquierda, W lo de la derecha. */
+  const recortarHasta = useCallback((lado: "izq" | "der") => {
+    const x = pRef.current, mo = motor.current;
+    if (!x || !mo) return;
+    const t = mo.t;
+    const c = x.clips.find((y) => y.id === sel && t > y.pos + 0.05 && t < finClip(y) - 0.05) ?? x.clips.find((y) => y.pista === "principal" && t > y.pos + 0.05 && t < finClip(y) - 0.05);
+    if (!c) return;
+    const v = esMedia(c) ? c.velocidad : 1;
+    const corte = c.entrada + (t - c.pos) * v;
+    aplicar((p0) => ({ ...p0, clips: compactarPrincipal(p0.clips.map((y) => (y.id !== c.id ? y : lado === "izq" ? { ...y, entrada: corte, pos: t } : { ...y, salida: corte }))) }));
+    if (lado === "izq" && c.pista === "principal") setTimeout(() => mo.seek(c.pos), 0);
+  }, [sel, aplicar]);
+
+  /** Voz en off: graba con el micrófono mientras se reproduce el video y la pone en una pista de audio. */
+  const grabarVoz = async () => {
+    if (grabando) { grabando.stop(); return; }
+    const mo = motor.current;
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch {
+      toast("No se pudo usar el micrófono. Revisa el permiso del navegador.", "error");
+      return;
+    }
+    const rec = new MediaRecorder(stream);
+    const trozos: Blob[] = [];
+    const t0 = mo?.t ?? 0;
+    rec.ondataavailable = (e) => { if (e.data.size) trozos.push(e.data); };
+    rec.onstop = async () => {
+      stream.getTracks().forEach((s) => s.stop());
+      mo?.pause();
+      setGrabando(null);
+      const blob = new Blob(trozos, { type: rec.mimeType || "audio/webm" });
+      if (!blob.size) return;
+      const n = (pRef.current?.medios.filter((y) => y.nombre.startsWith("Voz")).length ?? 0) + 1;
+      const f = new File([blob], `Voz ${n}.${blob.type.includes("mp4") ? "m4a" : "webm"}`, { type: blob.type });
+      try {
+        const md = await importarArchivo(f);
+        await guardarArchivo(md.id, f);
+        aplicar((x) => ({ ...x, medios: [...x.medios, md], clips: [...x.clips, nuevoClip("audio", pistaLibre(x.clips, ["audio2", "audio1"], t0, md.duracion), t0, md)] }));
+        toast("Voz en off añadida");
+      } catch (e) {
+        toast((e as Error).message, "error");
+      }
+    };
+    rec.start(250);
+    setGrabando(rec);
+    if (mo && mo.duracion > 0) mo.play();
+  };
+
+  const reemplazarMedio = (id: string) => {
+    const c = pRef.current?.clips.find((y) => y.id === sel);
+    const md = pRef.current?.medios.find((y) => y.id === id);
+    if (!c || !md) return;
+    const d = durClip(c);
+    const salida = md.tipo === "video" || md.tipo === "audio" ? Math.min(md.duracion, d * (esMedia(c) ? c.velocidad : 1)) : d;
+    cambiarClip({ medioId: md.id, tipo: md.tipo, entrada: 0, salida, velocidad: md.tipo === "imagen" ? 1 : c.velocidad });
+  };
+
+  const transicionATodos = () => {
+    const c = pRef.current?.clips.find((y) => y.id === sel);
+    if (!c) return;
+    aplicar((x) => {
+      const primero = x.clips.filter((y) => y.pista === "principal").sort((a, b) => a.pos - b.pos)[0];
+      return { ...x, clips: x.clips.map((y) => (y.pista === "principal" && y.id !== primero?.id ? { ...y, transicion: c.transicion, durTransicion: c.durTransicion } : y)) };
+    });
+    toast("Transición aplicada a todos los cortes");
+  };
+
   const extraer = async (m: Medio) => {
     try {
       const b = await extraerAudio(m);
@@ -400,6 +562,8 @@ export default function Editor() {
       else if (mod && (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))) { e.preventDefault(); rehacer(); }
       else if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); duplicar(); }
       else if (!mod && e.key.toLowerCase() === "s") { e.preventDefault(); dividir(); }
+      else if (!mod && e.key.toLowerCase() === "q") { e.preventDefault(); recortarHasta("izq"); }
+      else if (!mod && e.key.toLowerCase() === "w") { e.preventDefault(); recortarHasta("der"); }
       else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); borrar(); }
       else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
@@ -410,7 +574,7 @@ export default function Editor() {
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [deshacer, rehacer, duplicar, dividir, borrar]);
+  }, [deshacer, rehacer, duplicar, dividir, borrar, recortarHasta]);
 
   /* mover en la vista previa */
   const arrastreLienzo = useRef<{ id: string; x0: number; y0: number; cx: number; cy: number; antes: Proyecto; movio: boolean } | null>(null);
@@ -504,9 +668,13 @@ export default function Editor() {
       <div className="ed-cuerpo">
         {/* medios y textos */}
         <aside className="ed-panel ed-izq glass">
+          <input ref={archivo} type="file" hidden multiple accept="video/*,audio/*,image/*" onChange={(e) => { if (e.target.files) importar(e.target.files); e.target.value = ""; }} />
           <div className="tabs ed-tabs">
-            <button className={panel === "medios" ? "on" : ""} onClick={() => setPanel("medios")}><Film size={14} /> Medios</button>
-            <button className={panel === "texto" ? "on" : ""} onClick={() => setPanel("texto")}><Type size={14} /> Texto</button>
+            {([
+              ["medios", Film, "Medios"], ["plantillas", LayoutTemplate, "Plantillas"], ["texto", Type, "Texto"], ["stickers", Smile, "Stickers"], ["audio", Music, "Audio"],
+            ] as const).map(([id, I, nombre]) => (
+              <button key={id} className={panel === id ? "on" : ""} onClick={() => setPanel(id)}><I size={15} /><span>{nombre}</span></button>
+            ))}
           </div>
           {panel === "medios" ? (
             <>
@@ -518,7 +686,6 @@ export default function Editor() {
                 <b>{importando ? `Importando ${importando}…` : "Importar"}</b>
                 <span className="subtle small">Videos, fotos y música · o arrástralos aquí</span>
               </button>
-              <input ref={archivo} type="file" hidden multiple accept="video/*,audio/*,image/*" onChange={(e) => { if (e.target.files) importar(e.target.files); e.target.value = ""; }} />
               <div className="ed-filtros">
                 {(["todo", "video", "audio", "imagen"] as const).map((f) => (
                   <button key={f} className={`chip ${filtro === f ? "on" : ""}`} onClick={() => setFiltro(f)}>{f === "todo" ? "Todo" : f === "video" ? "Video" : f === "audio" ? "Audio" : "Fotos"}</button>
@@ -544,15 +711,68 @@ export default function Editor() {
               </div>
               {!p.medios.length && <p className="subtle small" style={{ textAlign: "center", marginTop: 8 }}>Todo se procesa en tu navegador. Nada se sube.</p>}
             </>
-          ) : (
+          ) : panel === "texto" ? (
             <div className="stack gap-8">
+              <Subtitulos onCrear={crearSubtitulos} />
+              <div className="ed-sub">Estilos de texto</div>
               {PLANTILLAS_TEXTO.map((t) => (
                 <button key={t.nombre} className="ed-plantilla" onClick={() => agregarTexto(t)}>
-                  <span style={{ fontFamily: `"${t.estilo.fuente ?? "Geist"}"`, fontWeight: t.estilo.negrita === false ? 500 : 800, color: t.estilo.color ?? "#fff", background: t.estilo.fondo || "transparent", WebkitTextStroke: t.estilo.contorno ? "0.6px #000" : undefined }}>
+                  <span style={{ fontFamily: `"${t.estilo.fuente ?? "Geist"}"`, fontWeight: t.estilo.negrita === false ? 500 : 800, color: t.estilo.color ?? "#fff", background: t.estilo.fondo || "transparent", WebkitTextStroke: t.estilo.contorno ? `0.6px ${t.estilo.contorno}` : undefined }}>
                     {(t.estilo.contenido ?? "").split("\n")[0]}
                   </span>
                   <small className="subtle">{t.nombre}</small>
                 </button>
+              ))}
+            </div>
+          ) : panel === "stickers" ? (
+            <>
+              <p className="subtle small" style={{ marginBottom: 10 }}>Toca uno para ponerlo en el cabezal. Muévelo arrastrando en la vista previa.</p>
+              <div className="ed-stickers">
+                {STICKERS.map((e) => <button key={e} onClick={() => agregarSticker(e)} aria-label={`Sticker ${e}`}>{e}</button>)}
+              </div>
+            </>
+          ) : panel === "plantillas" ? (
+            <div className="stack gap-10">
+              <p className="subtle small">Elige una plantilla y pon tus fotos o videos: queda armado con cortes, transiciones, efectos y textos que luego puedes editar.</p>
+              {PLANTILLAS.map((pl) => (
+                <button key={pl.id} className="ed-tpl" onClick={() => setPlantilla(pl)}>
+                  <span className="ed-tpl-img" style={{ background: `linear-gradient(135deg, ${pl.colores[0]}, ${pl.colores[1]})` }}>
+                    <b>{pl.nombre}</b><small>{pl.formato} · {duracionPlantilla(pl).toFixed(0)} s · {pl.tomas.length} tomas</small>
+                  </span>
+                  <span className="subtle small">{pl.descripcion}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="stack gap-12">
+              <button className={`ed-voz ${grabando ? "grabando" : ""}`} onClick={grabarVoz}>
+                {grabando ? <Square size={18} /> : <Mic size={18} />}
+                <b>{grabando ? "Detener grabación" : "Grabar voz en off"}</b>
+                <span className="subtle small">{grabando ? "Grabando mientras se reproduce el video…" : "Narra sobre el video desde el cabezal"}</span>
+              </button>
+              <button className="btn sm block" onClick={() => archivo.current?.click()}><Upload size={14} /> Importar música o audio</button>
+              <div className="ed-sub">Extraer audio de un video</div>
+              {p.medios.filter((x) => x.tipo === "video" && x.tieneAudio).length === 0 && <p className="subtle small">Importa un video con sonido para extraer su audio.</p>}
+              {p.medios.filter((x) => x.tipo === "video" && x.tieneAudio).map((md) => (
+                <div key={md.id} className="ed-extraer">
+                  <img src={md.miniatura} alt="" />
+                  <div className="stack grow" style={{ minWidth: 0 }}>
+                    <span className="ellipsis small">{md.nombre}</span>
+                    <div className="row gap-4">
+                      <button className="btn sm" onClick={() => extraer(md)} title="Descargar WAV"><Download size={13} /> WAV</button>
+                      <button className="btn sm" onClick={() => extraerABiblioteca(md)} title="Añadir el audio como medio del proyecto"><Plus size={13} /> Medios</button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <div className="ed-sub">Audios del proyecto</div>
+              {p.medios.filter((x) => x.tipo === "audio").map((md) => (
+                <div key={md.id} className="row gap-8 ed-audio-fila">
+                  <Music size={15} />
+                  <span className="ellipsis small grow">{md.nombre}</span>
+                  <span className="mono subtle">{tiempo(md.duracion)}</span>
+                  <button className="icon-btn xs" onClick={() => agregarMedio(md)} aria-label="Añadir"><Plus size={13} /></button>
+                </div>
               ))}
             </div>
           )}
@@ -595,19 +815,22 @@ export default function Editor() {
                   {["#000000", "#ffffff", "#7c3aed", "#ec4899", "#0ea5e9", "#16a34a", "#facc15"].map((c) => (
                     <button key={c} className={`ed-color ${p.fondo === c ? "on" : ""}`} style={{ background: c }} onClick={() => aplicar((x) => ({ ...x, fondo: c }))} aria-label={c} />
                   ))}
-                  <input type="color" value={p.fondo} onChange={(e) => setP({ ...p, fondo: e.target.value })} aria-label="Otro color" />
+                  <input type="color" value={p.fondo.startsWith("#") ? p.fondo : "#000000"} onChange={(e) => setP({ ...p, fondo: e.target.value })} aria-label="Otro color" />
                 </div>
+                <button className={`btn sm ${p.fondo === "desenfoque" ? "primary" : ""}`} onClick={() => aplicar((x) => ({ ...x, fondo: x.fondo === "desenfoque" ? "#000000" : "desenfoque" }))}>Fondo desenfocado (rellena los bordes)</button>
               </div>
               <div className="ed-ayuda subtle small">
                 <p><b>Consejos</b></p>
                 <p>Arrastra medios a cualquier pista. La pista principal es magnética: los clips quedan seguidos.</p>
                 <p>Selecciona un clip para cortarlo, cambiar su velocidad, volumen, filtros o animación.</p>
                 <p>Arrastra en la vista previa para mover textos y superposiciones.</p>
+                <p><b>Atajos:</b> Espacio reproducir · S dividir · Q/W recortar hasta el cabezal · Ctrl+D duplicar · Supr borrar · ← → fotograma.</p>
               </div>
             </div>
           ) : (
             <Inspector clip={clip} medio={medioSel} cambiar={cambiarClip} soltar={soltarDeslizador} cambiarTexto={cambiarTexto}
-              separarAudio={separarAudio} extraerABiblioteca={extraerABiblioteca} />
+              separarAudio={separarAudio} extraerABiblioteca={extraerABiblioteca} medios={p.medios} reemplazar={reemplazarMedio}
+              tienePrevio={clip.pista === "principal" && p.clips.some((y) => y.pista === "principal" && y.pos < clip.pos)} transicionATodos={transicionATodos} />
           )}
         </aside>
       </div>
@@ -618,7 +841,11 @@ export default function Editor() {
           <button className="btn sm ghost" onClick={dividir} title="Dividir en el cabezal (S)"><Scissors size={15} /> Dividir</button>
           <button className="btn sm ghost" onClick={borrar} disabled={!sel} title="Borrar (Supr)"><Trash2 size={15} /> Borrar</button>
           <button className="btn sm ghost" onClick={duplicar} disabled={!sel} title="Duplicar (Ctrl+D)"><Copy size={15} /> Duplicar</button>
+          <button className="btn sm ghost icon" onClick={() => recortarHasta("izq")} title="Quitar lo anterior al cabezal (Q)" aria-label="Recortar inicio"><ArrowLeftToLine size={15} /></button>
+          <button className="btn sm ghost icon" onClick={() => recortarHasta("der")} title="Quitar lo posterior al cabezal (W)" aria-label="Recortar final"><ArrowRightToLine size={15} /></button>
           <button className="btn sm ghost" onClick={separarAudio} disabled={clip?.tipo !== "video"} title="Separar el audio del video"><AudioLines size={15} /> Separar audio</button>
+          <button className="btn sm ghost" onClick={congelar} title="Congelar el fotograma del cabezal"><Snowflake size={15} /> Congelar</button>
+          <button className={`btn sm ghost ${grabando ? "ed-rec" : ""}`} onClick={grabarVoz} title="Grabar voz en off"><Mic size={15} /> {grabando ? "Detener" : "Voz"}</button>
           {clip && esMedia(clip) && (
             <button className="btn sm ghost" onClick={() => cambiarClip({ silenciado: !clip.silenciado })}>{clip.silenciado ? <VolumeX size={15} /> : <Volume2 size={15} />} {clip.silenciado ? "Activar sonido" : "Silenciar"}</button>
           )}
@@ -636,13 +863,17 @@ export default function Editor() {
       </section>
 
       {exportar && <Exportar proyecto={p} onCerrar={() => setExportar(false)} />}
+      {plantilla && (
+        <UsarPlantilla plantilla={plantilla} medios={p.medios} importando={importando} onImportar={() => archivo.current?.click()} onCerrar={() => setPlantilla(null)}
+          onUsar={(lista) => { aplicar((x) => aplicarPlantilla(x, plantilla, lista)); setPlantilla(null); setSel(null); motor.current?.seek(0); toast(`Plantilla "${plantilla.nombre}" lista: edita textos y tomas a tu gusto`); }} />
+      )}
     </div>
   );
 }
 
 /* ------------------------- inspector del clip ------------------------- */
-function Inspector({ clip, medio, cambiar, soltar, cambiarTexto, separarAudio, extraerABiblioteca }: {
-  clip: Clip; medio?: Medio;
+function Inspector({ clip, medio, cambiar, soltar, cambiarTexto, separarAudio, extraerABiblioteca, medios, reemplazar, tienePrevio, transicionATodos }: {
+  clip: Clip; medio?: Medio; medios: Medio[]; reemplazar: (id: string) => void; tienePrevio: boolean; transicionATodos: () => void;
   cambiar: (c: Partial<Clip>, vivo?: boolean) => void; soltar: () => void;
   cambiarTexto: (c: Partial<EstiloTexto>, vivo?: boolean) => void;
   separarAudio: () => void; extraerABiblioteca: (m: Medio) => void;
@@ -654,6 +885,7 @@ function Inspector({ clip, medio, cambiar, soltar, cambiarTexto, separarAudio, e
     ...(esMedia(clip) ? [{ id: "audio", nombre: "Audio" }, { id: "velocidad", nombre: "Velocidad" }] : []),
     ...(clip.tipo === "video" || clip.tipo === "imagen" ? [{ id: "filtros", nombre: "Filtros" }] : []),
     ...(visual ? [{ id: "animacion", nombre: "Animación" }] : []),
+    ...(tienePrevio ? [{ id: "transicion", nombre: "Transición" }] : []),
   ];
   const [tab, setTab] = useState(tabs[0].id);
   useEffect(() => { if (!tabs.some((t) => t.id === tab)) setTab(tabs[0].id); }, [clip.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -670,6 +902,14 @@ function Inspector({ clip, medio, cambiar, soltar, cambiarTexto, separarAudio, e
           <span className="subtle small">{tiempo(clip.pos, true)} · dura {durClip(clip).toFixed(1)} s</span>
         </div>
       </div>
+      {clip.tipo !== "texto" && (
+        <label className="ed-reemplazar small">
+          <span className="subtle">Reemplazar por</span>
+          <select className="select" value={clip.medioId ?? ""} onChange={(e) => reemplazar(e.target.value)}>
+            {medios.filter((x) => (clip.tipo === "audio" ? x.tipo === "audio" : x.tipo !== "audio")).map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
+          </select>
+        </label>
+      )}
       <div className="ed-insp-tabs">
         {tabs.map((t) => <button key={t.id} className={actual === t.id ? "on" : ""} onClick={() => setTab(t.id)}>{t.nombre}</button>)}
       </div>
@@ -711,7 +951,36 @@ function Inspector({ clip, medio, cambiar, soltar, cambiarTexto, separarAudio, e
           {clip.tipo === "imagen" && (
             <Deslizador etiqueta="Duración" valor={durClip(clip)} min={0.5} max={60} paso={0.1} formato={seg} onCambio={(x) => cambiar({ salida: clip.entrada + x }, true)} onSoltar={soltar} />
           )}
-          <button className="btn sm" onClick={() => cambiar({ escala: 1, x: 0, y: 0, rotacion: 0, opacidad: 1 })}>Restablecer</button>
+          <div className="row gap-8">
+            <button className={`btn sm grow ${clip.volteoH ? "primary" : ""}`} onClick={() => cambiar({ volteoH: !clip.volteoH })}><FlipHorizontal2 size={14} /> Espejo</button>
+            <button className={`btn sm grow ${clip.volteoV ? "primary" : ""}`} onClick={() => cambiar({ volteoV: !clip.volteoV })}><FlipVertical2 size={14} /> Voltear</button>
+            <button className="btn sm icon" title="Girar 90°" aria-label="Girar 90 grados" onClick={() => cambiar({ rotacion: ((clip.rotacion + 90 + 180) % 360) - 180 })}>↻</button>
+          </div>
+          <div className="field"><label>Movimiento</label><Opciones opciones={EFECTOS} valor={clip.efecto} onCambio={(e) => cambiar({ efecto: e })} /></div>
+          {clip.tipo !== "texto" && (
+            <details className="ed-detalles">
+              <summary>Recortar bordes</summary>
+              <div className="stack gap-10" style={{ marginTop: 10 }}>
+                <Deslizador etiqueta="Izquierda" valor={clip.recorte.izq} min={0} max={0.45} formato={pct} onCambio={(x) => cambiar({ recorte: { ...clip.recorte, izq: x } }, true)} onSoltar={soltar} />
+                <Deslizador etiqueta="Derecha" valor={clip.recorte.der} min={0} max={0.45} formato={pct} onCambio={(x) => cambiar({ recorte: { ...clip.recorte, der: x } }, true)} onSoltar={soltar} />
+                <Deslizador etiqueta="Arriba" valor={clip.recorte.arr} min={0} max={0.45} formato={pct} onCambio={(x) => cambiar({ recorte: { ...clip.recorte, arr: x } }, true)} onSoltar={soltar} />
+                <Deslizador etiqueta="Abajo" valor={clip.recorte.abj} min={0} max={0.45} formato={pct} onCambio={(x) => cambiar({ recorte: { ...clip.recorte, abj: x } }, true)} onSoltar={soltar} />
+                <button className="btn sm" onClick={() => cambiar({ recorte: { ...RECORTE_BASE } })}>Sin recorte</button>
+              </div>
+            </details>
+          )}
+          <button className="btn sm" onClick={() => cambiar({ escala: 1, x: 0, y: 0, rotacion: 0, opacidad: 1, volteoH: false, volteoV: false, efecto: "ninguno", recorte: { ...RECORTE_BASE } })}>Restablecer</button>
+        </div>
+      )}
+
+      {actual === "transicion" && (
+        <div className="stack gap-12">
+          <p className="subtle small">Cómo entra este clip desde el anterior.</p>
+          <Opciones opciones={TRANSICIONES} valor={clip.transicion} onCambio={(t) => cambiar({ transicion: t })} />
+          {clip.transicion !== "ninguna" && (
+            <Deslizador etiqueta="Duración" valor={clip.durTransicion} min={0.2} max={2} paso={0.05} formato={seg} onCambio={v("durTransicion")} onSoltar={soltar} />
+          )}
+          <button className="btn sm" onClick={transicionATodos}>Aplicar a todos los cortes</button>
         </div>
       )}
 
@@ -762,8 +1031,8 @@ function Inspector({ clip, medio, cambiar, soltar, cambiarTexto, separarAudio, e
 
       {actual === "animacion" && (
         <div className="stack gap-12">
-          <div className="field"><label>Entrada</label><Segmentos opciones={ANIMACIONES} valor={clip.animEntrada} onCambio={(a) => cambiar({ animEntrada: a })} /></div>
-          <div className="field"><label>Salida</label><Segmentos opciones={ANIMACIONES} valor={clip.animSalida} onCambio={(a) => cambiar({ animSalida: a })} /></div>
+          <div className="field"><label>Entrada</label><Opciones opciones={ANIMACIONES} valor={clip.animEntrada} onCambio={(a) => cambiar({ animEntrada: a })} /></div>
+          <div className="field"><label>Salida</label><Opciones opciones={ANIMACIONES.filter((a) => a.id !== "maquina")} valor={clip.animSalida} onCambio={(a) => cambiar({ animSalida: a })} /></div>
           {clip.tipo !== "texto" && (
             <>
               <Deslizador etiqueta="Fundido al entrar" valor={clip.fadeIn} min={0} max={Math.min(5, durClip(clip) / 2)} paso={0.1} formato={seg} onCambio={v("fadeIn")} onSoltar={soltar} />
@@ -773,5 +1042,65 @@ function Inspector({ clip, medio, cambiar, soltar, cambiarTexto, separarAudio, e
         </div>
       )}
     </div>
+  );
+}
+
+/* ------------------------- subtítulos desde guion ------------------------- */
+function Subtitulos({ onCrear }: { onCrear: (guion: string) => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const [guion, setGuion] = useState("");
+  if (!abierto) return <button className="btn sm block" onClick={() => setAbierto(true)}><Captions size={14} /> Subtítulos desde un guion</button>;
+  return (
+    <div className="ed-subtitulos">
+      <textarea className="textarea" style={{ minHeight: 110 }} autoFocus placeholder={"Pega lo que se dice en el video.\nUna frase por línea."} value={guion} onChange={(e) => setGuion(e.target.value)} />
+      <p className="subtle small">Se reparten a lo largo del video según su largo. Luego ajusta cada uno en la pista Texto 2.</p>
+      <div className="row gap-8">
+        <button className="btn sm" onClick={() => setAbierto(false)}>Cancelar</button>
+        <button className="btn sm primary grow" disabled={!guion.trim()} onClick={() => { onCrear(guion); setAbierto(false); setGuion(""); }}>Crear subtítulos</button>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------- usar plantilla ------------------------- */
+function UsarPlantilla({ plantilla, medios, importando, onImportar, onUsar, onCerrar }: {
+  plantilla: Plantilla; medios: Medio[]; importando: number; onImportar: () => void; onUsar: (lista: Medio[]) => void; onCerrar: () => void;
+}) {
+  const visuales = medios.filter((m) => m.tipo !== "audio");
+  const [orden, setOrden] = useState<string[]>(() => visuales.slice(0, plantilla.tomas.length).map((m) => m.id));
+  const alternar = (id: string) => setOrden((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
+  const elegidos = orden.map((id) => visuales.find((m) => m.id === id)).filter(Boolean) as Medio[];
+  return (
+    <Modal titulo={`Plantilla: ${plantilla.nombre}`} descripcion={`${plantilla.tomas.length} tomas · ${plantilla.formato}. Toca tus fotos o videos en el orden en que quieres que salgan.`} onCerrar={onCerrar} ancho={620}
+      pie={<><button className="btn" onClick={onCerrar}>Cancelar</button><button className="btn glow" disabled={!elegidos.length} onClick={() => onUsar(elegidos)}><LayoutTemplate size={16} /> Usar plantilla</button></>}>
+      <div className="stack gap-12">
+        <div className="ed-tpl-tomas">
+          {plantilla.tomas.map((t, i) => {
+            const m = elegidos.length ? elegidos[i % elegidos.length] : undefined;
+            return (
+              <div key={i} className="ed-tpl-toma">
+                {m ? <img src={m.miniatura} alt="" /> : <span>{i + 1}</span>}
+                <small>{t.dur}s</small>
+              </div>
+            );
+          })}
+        </div>
+        {visuales.length ? (
+          <div className="ed-tpl-elegir">
+            {visuales.map((m) => {
+              const n = orden.indexOf(m.id);
+              return (
+                <button key={m.id} className={n >= 0 ? "on" : ""} onClick={() => alternar(m.id)}>
+                  <img src={m.miniatura} alt="" />
+                  {n >= 0 && <b>{n + 1}</b>}
+                </button>
+              );
+            })}
+          </div>
+        ) : <p className="subtle small">Aún no tienes fotos ni videos en el proyecto.</p>}
+        <button className="btn sm" onClick={onImportar}>{importando ? <Loader2 size={14} className="spin" /> : <Upload size={14} />} Importar fotos o videos</button>
+        <p className="subtle small">Si eliges menos de {plantilla.tomas.length}, se repiten. La música del proyecto se conserva; los textos se reemplazan por los de la plantilla.</p>
+      </div>
+    </Modal>
   );
 }

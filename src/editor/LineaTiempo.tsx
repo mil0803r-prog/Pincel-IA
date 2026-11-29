@@ -3,7 +3,7 @@ import { AudioLines, ImageIcon, Type, VolumeX } from "lucide-react";
 import type { Motor } from "./motor";
 import { compactarPrincipal, durClip, finClip, PISTAS, tiempo, type Clip, type Medio, type PistaId, type Proyecto } from "./tipos";
 
-const ALTO: Record<PistaId, number> = { texto: 34, superposicion: 50, principal: 66, audio1: 46, audio2: 46 };
+const ALTO: Record<PistaId, number> = { texto: 34, texto2: 34, superposicion: 50, principal: 66, audio1: 46, audio2: 46 };
 const ETIQUETA = 132;
 
 type Arrastre = {
@@ -185,7 +185,7 @@ export default function LineaTiempo({
         <div className="lt-esquina">{tiempo(dur)}</div>
         {PISTAS.map((p) => (
           <div key={p.id} className="lt-etiqueta" style={{ height: ALTO[p.id] }}>
-            {p.id === "texto" ? <Type size={13} /> : p.id.startsWith("audio") ? <AudioLines size={13} /> : <ImageIcon size={13} />}
+            {p.id.startsWith("texto") ? <Type size={13} /> : p.id.startsWith("audio") ? <AudioLines size={13} /> : <ImageIcon size={13} />}
             <span>{p.nombre}</span>
           </div>
         ))}
@@ -264,6 +264,7 @@ function ClipVisual({ c, medio, onda, pps, sel, arrastrando, onEmpezar }: {
           {c.velocidad !== 1 && (c.tipo === "video" || c.tipo === "audio") && <b> {c.velocidad}x</b>}
         </span>
       </div>
+      {c.transicion !== "ninguna" && c.pista === "principal" && <span className="lt-trans" title={`Transición: ${c.transicion}`}>⇄</span>}
       <div className="lt-asa izq" onPointerDown={(e) => onEmpezar(e, c, "izq")} />
       <div className="lt-asa der" onPointerDown={(e) => onEmpezar(e, c, "der")} />
     </div>

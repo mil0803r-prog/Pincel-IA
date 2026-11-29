@@ -175,3 +175,23 @@ export function descargar(blob: Blob, nombre: string) {
 }
 
 export const sinExtension = (n: string) => n.replace(/\.[^.]+$/, "");
+
+/** Captura el fotograma de un video en el segundo `t` (del archivo) como imagen PNG a tamaño real. */
+export async function capturarFotograma(m: Medio, t: number): Promise<File> {
+  const v = document.createElement("video");
+  v.muted = true;
+  v.preload = "auto";
+  v.playsInline = true;
+  v.src = m.url;
+  await esperar(v, "loadedmetadata");
+  v.currentTime = Math.min(Math.max(0, t), Math.max(0, (isFinite(v.duration) ? v.duration : m.duracion) - 0.05));
+  await esperar(v, "seeked", 8000).catch(() => {});
+  const c = document.createElement("canvas");
+  c.width = v.videoWidth || m.ancho || 1080;
+  c.height = v.videoHeight || m.alto || 1920;
+  c.getContext("2d")!.drawImage(v, 0, 0, c.width, c.height);
+  v.removeAttribute("src");
+  v.load();
+  const blob = await new Promise<Blob>((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error("No se pudo capturar el fotograma."))), "image/png"));
+  return new File([blob], `${sinExtension(m.nombre)} · congelado ${t.toFixed(1)}s.png`, { type: "image/png" });
+}

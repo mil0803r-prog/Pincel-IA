@@ -16,9 +16,10 @@ export type Medio = {
   peso: number;
 };
 
-export type PistaId = "texto" | "superposicion" | "principal" | "audio1" | "audio2";
+export type PistaId = "texto" | "texto2" | "superposicion" | "principal" | "audio1" | "audio2";
 export const PISTAS: { id: PistaId; nombre: string; acepta: TipoClip[] }[] = [
   { id: "texto", nombre: "Texto", acepta: ["texto"] },
+  { id: "texto2", nombre: "Texto 2", acepta: ["texto"] },
   { id: "superposicion", nombre: "Superposición", acepta: ["video", "imagen"] },
   { id: "principal", nombre: "Video principal", acepta: ["video", "imagen"] },
   { id: "audio1", nombre: "Audio 1", acepta: ["audio"] },
@@ -26,7 +27,24 @@ export const PISTAS: { id: PistaId; nombre: string; acepta: TipoClip[] }[] = [
 ];
 
 export type TipoClip = "video" | "audio" | "imagen" | "texto";
-export type Animacion = "ninguna" | "fundido" | "subir" | "zoom";
+export type Animacion = "ninguna" | "fundido" | "subir" | "zoom" | "izquierda" | "pop" | "rebote" | "maquina";
+export const ANIMACIONES: { id: Animacion; nombre: string }[] = [
+  { id: "ninguna", nombre: "Ninguna" }, { id: "fundido", nombre: "Fundido" }, { id: "subir", nombre: "Subir" }, { id: "zoom", nombre: "Zoom" },
+  { id: "izquierda", nombre: "Deslizar" }, { id: "pop", nombre: "Pop" }, { id: "rebote", nombre: "Rebote" }, { id: "maquina", nombre: "Escribir" },
+];
+export type Transicion = "ninguna" | "fundido" | "negro" | "blanco" | "deslizar" | "subir" | "zoom" | "desenfoque" | "giro" | "barrido";
+export const TRANSICIONES: { id: Transicion; nombre: string }[] = [
+  { id: "ninguna", nombre: "Ninguna" }, { id: "fundido", nombre: "Disolver" }, { id: "negro", nombre: "A negro" }, { id: "blanco", nombre: "Destello" },
+  { id: "deslizar", nombre: "Empujar" }, { id: "subir", nombre: "Subir" }, { id: "zoom", nombre: "Zoom" }, { id: "desenfoque", nombre: "Desenfoque" },
+  { id: "giro", nombre: "Giro" }, { id: "barrido", nombre: "Barrido" },
+];
+export type Efecto = "ninguno" | "acercar" | "alejar" | "paneo-izq" | "paneo-der" | "sacudir" | "pulso";
+export const EFECTOS: { id: Efecto; nombre: string }[] = [
+  { id: "ninguno", nombre: "Ninguno" }, { id: "acercar", nombre: "Acercar" }, { id: "alejar", nombre: "Alejar" }, { id: "paneo-izq", nombre: "Paneo ←" },
+  { id: "paneo-der", nombre: "Paneo →" }, { id: "sacudir", nombre: "Sacudir" }, { id: "pulso", nombre: "Pulso" },
+];
+export type Recorte = { izq: number; der: number; arr: number; abj: number };
+export const RECORTE_BASE: Recorte = { izq: 0, der: 0, arr: 0, abj: 0 };
 export type Filtros = { brillo: number; contraste: number; saturacion: number; desenfoque: number; tono: number };
 export type EstiloTexto = {
   contenido: string;
@@ -62,6 +80,13 @@ export type Clip = {
   animEntrada: Animacion;
   animSalida: Animacion;
   texto: EstiloTexto | null;
+  transicion: Transicion; // al entrar este clip desde el anterior (pista principal)
+  durTransicion: number;
+  efecto: Efecto; // movimiento durante el clip (Ken Burns, sacudir, pulso)
+  volteoH: boolean;
+  volteoV: boolean;
+  recorte: Recorte; // fracciones que se quitan de cada borde
+  subtitulo?: boolean; // creado desde un guion (se reemplaza al volver a generarlos)
 };
 
 export type Formato = "9:16" | "16:9" | "1:1" | "4:5";
@@ -76,7 +101,7 @@ export type Proyecto = {
   id: string;
   nombre: string;
   formato: Formato;
-  fondo: string;
+  fondo: string; // color, o "desenfoque" = el video principal desenfocado detrás
   medios: Medio[];
   clips: Clip[];
   creado: string;
@@ -107,7 +132,19 @@ export function nuevoClip(tipo: TipoClip, pista: PistaId, pos: number, medio?: M
     id: uid(), pista, tipo, medioId: medio?.id ?? null, pos, entrada: 0, salida: base, velocidad: 1, volumen: 1, silenciado: false,
     fadeIn: 0, fadeOut: 0, opacidad: 1, escala: 1, x: 0, y: 0, rotacion: 0, encaje: pista === "principal" ? "llenar" : "ajustar",
     filtros: { ...FILTROS_BASE }, animEntrada: tipo === "texto" ? "fundido" : "ninguna", animSalida: "ninguna", texto: null,
+    transicion: "ninguna", durTransicion: 0.6, efecto: "ninguno", volteoH: false, volteoV: false, recorte: { ...RECORTE_BASE },
   };
+}
+
+/** Completa clips guardados con versiones anteriores del editor. */
+export function normalizarClip(c: Clip): Clip {
+  const base = { transicion: "ninguna", durTransicion: 0.6, efecto: "ninguno", volteoH: false, volteoV: false } as const;
+  return { ...base, ...c, recorte: { ...RECORTE_BASE, ...(c.recorte ?? {}) } };
+}
+
+/** La primera pista (de las indicadas) que está libre en ese tramo. */
+export function pistaLibre(clips: Clip[], opciones: PistaId[], pos: number, dur: number): PistaId {
+  return opciones.find((pi) => !clips.some((y) => y.pista === pi && y.pos < pos + dur - 0.01 && finClip(y) > pos + 0.01)) ?? opciones[0];
 }
 
 export const TEXTO_BASE: EstiloTexto = {

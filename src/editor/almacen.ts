@@ -1,5 +1,5 @@
 /** Guarda los proyectos de video en este navegador (IndexedDB): el proyecto y los archivos originales. */
-import type { Medio, Proyecto } from "./tipos";
+import { normalizarClip, type Medio, type Proyecto } from "./tipos";
 
 const BD = "pincel-video";
 let bd: Promise<IDBDatabase> | null = null;
@@ -84,7 +84,7 @@ export async function cargarProyecto(id: string): Promise<Proyecto | null> {
     if (blob) medios.push({ ...m, url: URL.createObjectURL(blob) });
   }
   const ids = new Set(medios.map((m) => m.id));
-  return { ...p, medios, clips: p.clips.filter((c) => !c.medioId || ids.has(c.medioId)) };
+  return { ...p, medios, clips: p.clips.filter((c) => !c.medioId || ids.has(c.medioId)).map(normalizarClip) };
 }
 
 export async function borrarProyecto(p: Proyecto): Promise<void> {

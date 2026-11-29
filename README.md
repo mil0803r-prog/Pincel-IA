@@ -78,18 +78,32 @@ Los avisos salen como mensaje emergente, en la **campanita** (arriba a la izquie
 
 Menú **Video**: un editor por línea de tiempo, al estilo CapCut, que funciona dentro de tu navegador. No sube nada al servidor, así que también funciona en Vercel sin límites de tamaño.
 
-- **Importar:** videos, fotos y música (botón o arrastrando).
-- **Pistas:** texto, superposición, video principal (magnética: los clips quedan seguidos) y dos de audio.
-- **Edición:** dividir en el cabezal (S), recortar arrastrando los bordes, mover, duplicar (Ctrl+D), borrar, deshacer y rehacer, e imán a bordes y cabezal.
+- **Plantillas:** Lanzamiento, Oferta relámpago, Antes y después, Catálogo, Testimonio e Intro de YouTube. Eliges tus fotos o videos y queda armado con cortes, transiciones, efectos y textos.
+- **Pistas:** dos de texto, superposición, video principal (magnética: los clips quedan seguidos) y dos de audio.
+- **Cortes:**
+  - Dividir en el cabezal (S).
+  - Recortar hasta el cabezal (Q quita lo anterior, W lo posterior) o arrastrando los bordes.
+  - Mover, duplicar (Ctrl+D), borrar, deshacer y rehacer, e imán a bordes y cabezal.
+  - Congelar fotograma.
+- **Transiciones:** disolver, a negro, destello, empujar, subir, zoom, desenfoque, giro y barrido. Se pueden aplicar a todos los cortes de una vez.
 - **Audio:**
   - Separar el audio de un video a su propia pista.
   - Extraer el audio en WAV, a la biblioteca o descargado.
-  - Volumen hasta 200 %, silenciar y fundidos de entrada y salida.
-- **Ajustes:** velocidad de 0,1x a 8x, escala, posición (también arrastrando en la vista previa), rotación, opacidad, filtros y animaciones de entrada y salida.
-- **Textos:** plantillas de título, subtítulo, precio u oferta y llamado a WhatsApp, con fuente, color, fondo y contorno.
+  - Grabar voz en off con el micrófono mientras se reproduce el video.
+  - Importar música, volumen hasta 200 %, silenciar y fundidos.
+- **Imagen:**
+  - Movimiento: acercar, alejar, paneos, sacudir y pulso.
+  - Espejo, voltear y girar 90°, recortar bordes.
+  - Escala, posición (también arrastrando en la vista previa), opacidad, velocidad de 0,1x a 8x y filtros.
+  - Fondo desenfocado que rellena los bordes.
+- **Textos:**
+  - Estilos de venta: precio, descuento, envío gratis, últimas unidades, paga al recibir y llamado a WhatsApp.
+  - Animaciones: fundido, subir, zoom, deslizar, pop, rebote y máquina de escribir.
+  - Stickers (emojis).
+  - **Subtítulos desde un guion:** pegas el texto y se reparten a lo largo del video.
 - **Formatos:** 9:16, 16:9, 1:1 y 4:5.
 - **Exportar:**
-  - Video en MP4 (o WebM si el navegador no tiene MP4), en 720p o 1080p.
+  - Video en MP4 (o WebM si el navegador no tiene MP4), en 720p o 1080p, a 30 o 60 fps.
   - O solo el audio mezclado, en WAV.
   - La exportación tarda lo mismo que dura el video. Usa Chrome o Edge en computadora.
 - **Guardado:** los proyectos se guardan solos en este navegador.
