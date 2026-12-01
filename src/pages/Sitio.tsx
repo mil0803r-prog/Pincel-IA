@@ -27,6 +27,14 @@ const AJUSTES: { titulo: string; campos: Campo[] }[] = [
     ],
   },
   {
+    titulo: "Tienda",
+    campos: [
+      { k: "carrito", t: "bool", etiqueta: "Activar carrito de compras", ayuda: "Con un bloque «Catálogo de productos»: los clientes agregan varios productos, ven el total y confirman el pedido. Los precios deben tener números (ej. $ 49.900)." },
+      { k: "carrito_pago", t: "texto", etiqueta: "Nota de pago del carrito", ph: "Pago contra entrega: pagas cuando recibes." },
+      { k: "carrito_exito", t: "largo", etiqueta: "Mensaje tras confirmar el pedido" },
+    ],
+  },
+  {
     titulo: "Contacto",
     campos: [
       { k: "whatsapp", t: "texto", etiqueta: "WhatsApp del negocio", ph: "+57 300 123 4567", ayuda: "Con código de país. Activa el botón flotante." },

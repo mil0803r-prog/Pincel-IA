@@ -84,6 +84,7 @@ Menú **Sitios y tiendas**: crea landings y tiendas propias con editor de bloque
 - **Seguridad:** todo texto se escapa, los enlaces se validan y no hay bloque de HTML libre.
 - **Formularios:** llegan a la pestaña **Envíos** (con aviso en la campanita, WhatsApp directo y CSV).
 - **Cloudflare:** pestaña **Publicar** → descarga un proyecto listo para `npx wrangler deploy` (archivos estáticos desde el borde + Worker en `/api/f` con Turnstile, D1, límite por visitante y reenvío firmado con HMAC al panel, con reintento cada 15 min). El `LEEME.md` del paquete trae los pasos.
+- **Carrito de compras:** en Ajustes → Tienda, con un catálogo de productos, los clientes agregan varios productos, ven el total y confirman el pedido (llega a Envíos con el detalle y el total). Pago contra entrega; los precios deben llevar números.
 - **Desde Claude y ChatGPT:** herramientas `crear_sitio`, `listar_sitios`, `obtener_sitio`, `actualizar_bloque` y `actualizar_sitio` para que escriban el contenido por ti (al agregarlas, actualiza el complemento en ChatGPT como se explica más abajo).
 - **Vista pública opcional** en Pincel: `/s/<nombre>`.
 

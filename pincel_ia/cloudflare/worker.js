@@ -10,7 +10,7 @@
  * Si el panel no responde, un cron lo reintenta cada 15 minutos: no se pierde ningún contacto.
  */
 
-const CAMPOS = ["nombre", "telefono", "correo", "ciudad", "direccion", "notas", "oferta"];
+const CAMPOS = ["nombre", "telefono", "correo", "ciudad", "direccion", "notas", "oferta", "pedido", "total"];
 const EXTRAS = ["_url", "_ref", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "ttclid", "gclid"];
 const MAX_CUERPO = 16 * 1024;
 const MAX_POR_10_MIN = 6;
@@ -37,7 +37,7 @@ function limpiar(crudo) {
   for (const k of [...CAMPOS, ...EXTRAS]) {
     const v = crudo[k];
     if (typeof v === "string" && v.trim()) {
-      datos[k] = v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, CAMPOS.includes(k) ? 500 : 300);
+      datos[k] = v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, k === "pedido" ? 2000 : CAMPOS.includes(k) ? 500 : 300);
     }
   }
   return datos;

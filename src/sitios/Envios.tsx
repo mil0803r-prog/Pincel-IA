@@ -3,7 +3,7 @@ import { Download, Inbox, MapPin, MessageCircle, Phone, Trash2 } from "lucide-re
 import { api, fecha, type EnvioSitio } from "../api";
 import { Confirmar, Vacio, useToast } from "../components/ui";
 
-const ETIQUETAS: Record<string, string> = { nombre: "Nombre", telefono: "Celular", correo: "Correo", ciudad: "Ciudad", direccion: "Dirección", notas: "Comentarios", oferta: "Oferta" };
+const ETIQUETAS: Record<string, string> = { nombre: "Nombre", telefono: "Celular", correo: "Correo", ciudad: "Ciudad", direccion: "Dirección", notas: "Comentarios", oferta: "Oferta", pedido: "Pedido", total: "Total" };
 
 function waLink(tel: string, nombre?: string) {
   const n = tel.replace(/\D/g, "");
@@ -48,7 +48,7 @@ export default function Envios({ sitioId, onLeidos }: { sitioId: string; onLeido
               </div>
               <dl className="se-datos">
                 {Object.entries(ETIQUETAS).filter(([k]) => e.datos[k] && k !== "nombre").map(([k, n]) => (
-                  <div key={k}><dt>{n}</dt><dd>{k === "direccion" ? <><MapPin size={12} /> {e.datos[k]}</> : e.datos[k]}</dd></div>
+                  <div key={k}><dt>{n}</dt><dd style={k === "pedido" ? { whiteSpace: "pre-line" } : undefined}>{k === "direccion" ? <><MapPin size={12} /> {e.datos[k]}</> : e.datos[k]}</dd></div>
                 ))}
                 {e.datos.utm_source && <div><dt>Origen</dt><dd>{e.datos.utm_source}{e.datos.utm_campaign ? ` · ${e.datos.utm_campaign}` : ""}</dd></div>}
               </dl>

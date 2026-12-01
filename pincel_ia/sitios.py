@@ -425,7 +425,7 @@ def html_publico(sitio: dict) -> str:
 
 # ---------------------------------------------------------------- envíos de formularios
 
-CAMPOS_ENVIO = ("nombre", "telefono", "correo", "ciudad", "direccion", "notas", "oferta")
+CAMPOS_ENVIO = ("nombre", "telefono", "correo", "ciudad", "direccion", "notas", "oferta", "pedido", "total")
 
 
 def limpiar_envio(crudo: dict) -> dict:
@@ -434,7 +434,7 @@ def limpiar_envio(crudo: dict) -> dict:
     for k in CAMPOS_ENVIO:
         v = crudo.get(k)
         if isinstance(v, str) and v.strip():
-            datos[k] = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", v.strip())[:500]
+            datos[k] = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", v.strip())[:2000 if k == "pedido" else 500]
     for k in ("_url", "_ref", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "ttclid", "gclid"):
         v = crudo.get(k)
         if isinstance(v, str) and v.strip():

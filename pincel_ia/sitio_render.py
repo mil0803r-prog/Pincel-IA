@@ -129,6 +129,7 @@ class Ctx:
         self.primera_imagen: dict | None = None
         self.usa_cuenta = False
         self.usa_form = False
+        self.carrito = bool(self.aj.get("carrito")) and any(b.get("tipo") == "productos" for b in self.bloques)
         self.turnstile = bool(re.match(r"^[0-9a-zA-Z_\-]{8,60}$", str(self.aj.get("turnstile_sitekey", ""))))
 
     def img(self, valor, alt: str = "", sizes: str = "100vw", prioridad: bool = False, clase: str = "") -> str:
@@ -349,9 +350,15 @@ def b_productos(c: Ctx, d: dict, i: int) -> str:
         etiqueta = f'<span class="etiqueta">{e(x.get("etiqueta"))}</span>' if str(x.get("etiqueta", "")).strip() else ""
         href = url_ok(x.get("enlace")) or wa_enlace(wa, f"Hola, quiero pedir: {x.get('nombre')}") or "#pedido"
         boton = e(x.get("boton") or "Pedir ahora")
+        if c.carrito:
+            accion = (
+                f'<button class="btn bloque" type="button" data-add data-n="{e(x.get("nombre"))}" data-p="{e(x.get("precio"))}">'
+                "Agregar al carrito</button>"
+            )
+        else:
+            accion = f'<a class="btn bloque" href="{e(href)}"{" target=_blank rel=noopener" if href.startswith("http") else ""}>{boton}</a>'
         tarjetas.append(
-            f'<li class="prod">{etiqueta}<div class="prod-fig">{img}</div><h3>{e(x.get("nombre"))}</h3>{precio}'
-            f'<a class="btn bloque" href="{e(href)}"{" target=_blank rel=noopener" if href.startswith("http") else ""}>{boton}</a></li>'
+            f'<li class="prod">{etiqueta}<div class="prod-fig">{img}</div><h3>{e(x.get("nombre"))}</h3>{precio}{accion}</li>'
         )
     if not tarjetas:
         return ""
@@ -403,6 +410,34 @@ BLOQUES: dict[str, Callable[[Ctx, dict, int], str]] = {
     "testimonios": b_testimonios, "faq": b_faq, "cuenta": b_cuenta, "garantia": b_garantia,
     "formulario": b_formulario, "productos": b_productos, "texto": b_texto, "video": b_video, "pie": b_pie,
 }
+
+
+def html_carrito(c: Ctx) -> str:
+    ts = '<div class="cf-turnstile-box" data-ts></div>' if c.turnstile else ""
+    exito = e(c.aj.get("carrito_exito") or "¡Gracias! Recibimos tu pedido y te contactaremos para confirmarlo.")
+    campos = "".join(
+        f'<label class="campo"><span>{e(etq)}</span><input name="{k}" type="{tp}" autocomplete="{au}" maxlength="120" required{extra}></label>'
+        for k, etq, tp, au, extra in (
+            ("nombre", "Nombre completo", "text", "name", ""),
+            ("telefono", "WhatsApp / celular", "tel", "tel", ' inputmode="tel" pattern="[0-9+\\-\\s()]{7,20}"'),
+            ("ciudad", "Ciudad", "text", "address-level2", ""),
+            ("direccion", "Dirección de entrega", "text", "street-address", ""),
+        )
+    )
+    return (
+        '<button class="cart-fab" type="button" data-cart-open aria-label="Ver carrito">🛒<span data-cart-n>0</span></button>'
+        '<div class="cart" hidden role="dialog" aria-modal="true" aria-label="Carrito"><div class="cart-panel">'
+        '<div class="cart-cab"><b>Tu pedido</b><button type="button" data-cart-close aria-label="Cerrar">✕</button></div>'
+        '<ul class="cart-items"></ul><p class="cart-vacio">Tu carrito está vacío.</p>'
+        '<p class="cart-total">Total: <b data-cart-total>$ 0</b></p>'
+        f'<form data-f data-cart action="{e(c.accion)}" method="post" data-exito="{exito}"{" data-vista" if c.modo == "vista" else ""} novalidate>'
+        f'{campos}<input type="hidden" name="pedido"><input type="hidden" name="total">'
+        f'<input class="trampa" name="_web" tabindex="-1" autocomplete="off" aria-hidden="true">{ts}'
+        '<button class="btn grande" type="submit">Confirmar pedido</button>'
+        '<p class="msg" role="status" aria-live="polite"></p>'
+        f'<p class="pago">🔒 {e(c.aj.get("carrito_pago") or "Pago contra entrega: pagas cuando recibes.")}</p></form>'
+        '</div></div>'
+    )
 
 # ---------------------------------------------------------------- estilos y scripts
 
@@ -512,6 +547,20 @@ input:focus,textarea:focus{border-color:var(--color)}
 .video{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:var(--radio);background:#000 center/cover;position:relative;cursor:pointer}
 .play{position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:1.8rem;display:grid;place-items:center}
 iframe.video{display:block}
+.cart-fab{position:fixed;left:16px;bottom:84px;z-index:41;width:56px;height:56px;border-radius:50%;border:0;background:var(--color);color:var(--sobre);font-size:1.5rem;cursor:pointer;box-shadow:0 10px 26px -6px rgba(0,0,0,.45)}
+.cart-fab span{position:absolute;top:-2px;right:-2px;min-width:22px;height:22px;border-radius:999px;background:var(--acento);color:var(--sobre-acento);font-size:.75rem;font-weight:800;display:grid;place-items:center;padding:0 5px}
+@media(min-width:900px){.cart-fab{bottom:24px}}
+.cart{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;justify-content:flex-end}
+.cart[hidden]{display:none}
+.cart-panel{width:min(440px,100%);height:100%;overflow-y:auto;background:var(--fondo);padding:20px;display:flex;flex-direction:column;gap:12px}
+.cart-cab{display:flex;justify-content:space-between;align-items:center;font-size:1.2rem}
+.cart-cab button{border:0;background:none;color:inherit;font-size:1.3rem;cursor:pointer}
+.cart-items{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.cart-items li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;border:1px solid var(--borde);border-radius:var(--radio);padding:10px 12px}
+.cart-items .q{display:inline-flex;align-items:center;gap:8px}
+.cart-items .q button{width:28px;height:28px;border-radius:50%;border:1px solid var(--borde);background:var(--sup);color:inherit;cursor:pointer;font-size:1rem}
+.cart-vacio{color:var(--suave);text-align:center}
+.cart-total{font-size:1.2rem;margin:0;text-align:right}
 .pie{padding:36px 0 110px;color:var(--suave);font-size:.9rem;border-top:1px solid var(--borde)}
 .pie nav{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
 .fijo{position:fixed;inset:auto 0 0 0;z-index:40;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--fondo) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--borde);transform:translateY(120%);transition:transform .25s}
@@ -536,6 +585,42 @@ if(AJ.vista){
  $$('a[href]').forEach(function(a){if(a.getAttribute('href').charAt(0)!=='#'){a.target='_blank';a.rel='noopener'}});
  d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-bid]');if(b){e.preventDefault();e.stopPropagation();parent.postMessage({pincel:'bloque',id:b.getAttribute('data-bid')},'*')}},true);
  var st=d.createElement('style');st.textContent='[data-bid]{cursor:pointer}[data-bid]:hover{outline:2px dashed var(--color);outline-offset:-3px}';d.head.appendChild(st)}
+
+var cartF=$('form[data-cart]');
+if(cartF){
+ var K='ps_cart_'+(AJ.id||'x'),items=[];
+ try{items=JSON.parse(localStorage.getItem(K)||'[]')}catch(e){items=[]}
+ var panel=$('.cart'),lista=$('.cart-items'),vacio=$('.cart-vacio'),tot=$('[data-cart-total]'),nEl=$('[data-cart-n]');
+ function num(s){var m=String(s).replace(/[^\d.,]/g,'');if(!m)return 0;m=m.replace(/[.,](?=\d{3}(\D|$))/g,'').replace(',','.');return parseFloat(m)||0}
+ function din(n){return '$ '+Math.round(n).toLocaleString('es-CO')}
+ function guardar(){try{localStorage.setItem(K,JSON.stringify(items))}catch(e){}}
+ function pintar(){
+  lista.textContent='';var suma=0,cant=0;
+  items.forEach(function(it,i){
+   suma+=num(it.p)*it.q;cant+=it.q;
+   var li=d.createElement('li'),a=d.createElement('span'),b=d.createElement('b'),q=d.createElement('span');
+   a.textContent=it.n;b.textContent=din(num(it.p)*it.q);q.className='q';
+   [['−',-1],[String(it.q),0],['+',1]].forEach(function(x){
+    if(x[1]===0){var s=d.createElement('span');s.textContent=x[0];q.appendChild(s);return}
+    var bt=d.createElement('button');bt.type='button';bt.textContent=x[0];bt.setAttribute('aria-label',x[1]<0?'Quitar uno':'Agregar uno');
+    bt.addEventListener('click',function(){it.q+=x[1];if(it.q<=0)items.splice(i,1);guardar();pintar()});q.appendChild(bt)});
+   li.appendChild(a);li.appendChild(b);li.appendChild(q);lista.appendChild(li)});
+  tot.textContent=din(suma);nEl.textContent=cant;nEl.style.display=cant?'grid':'none';
+  vacio.style.display=items.length?'none':'block';cartF.style.display=items.length?'':'none'}
+ $$('[data-add]').forEach(function(bt){bt.addEventListener('click',function(){
+  var n=bt.getAttribute('data-n'),p=bt.getAttribute('data-p'),f=items.filter(function(x){return x.n===n})[0];
+  if(f)f.q++;else items.push({n:n,p:p,q:1});
+  guardar();pintar();var o=bt.textContent;bt.textContent='✓ Agregado';setTimeout(function(){bt.textContent=o},900)})});
+ $('[data-cart-open]').addEventListener('click',function(){panel.hidden=false});
+ $('[data-cart-close]').addEventListener('click',function(){panel.hidden=true});
+ panel.addEventListener('click',function(e){if(e.target===panel)panel.hidden=true});
+ d.addEventListener('keydown',function(e){if(e.key==='Escape')panel.hidden=true});
+ window.__cartLleno=function(){
+  var s=0;items.forEach(function(it){s+=num(it.p)*it.q});
+  cartF.elements.pedido.value=items.map(function(it){return it.q+' x '+it.n+(it.p?' ('+it.p+')':'')}).join('\n');
+  cartF.elements.total.value=din(s);return items.length>0};
+ window.__cartVaciar=function(){items=[];guardar();pintar()};
+ pintar()}
 var fijo=$('.fijo');
 if(fijo){var ped=$('#pedido'),hero=$('.hero')||d.body;
  if('IntersectionObserver' in window){new IntersectionObserver(function(es){var v=es[0];fijo.classList.toggle('ver',!v.isIntersecting&&v.boundingClientRect.top<0)},{threshold:0}).observe(hero)}
@@ -557,13 +642,14 @@ $$('form[data-f]').forEach(function(f){
  f.addEventListener('submit',function(e){
   e.preventDefault();
   var msg=$('.msg',f),btn=$('button[type=submit]',f);
+  if(f.hasAttribute('data-cart')&&!window.__cartLleno()){f.querySelector('.msg').textContent='Tu carrito está vacío.';return}
   if(!f.checkValidity()){f.reportValidity&&f.reportValidity();return}
   msg.className='msg';msg.textContent='';
   var o={};new FormData(f).forEach(function(v,k){o[k]=v});
   o._t=Math.round((Date.now()-t0)/1000);o._url=location.href.split('#')[0];o._ref=d.referrer||'';
   new URLSearchParams(location.search).forEach(function(v,k){if(/^(utm_|fbclid|ttclid|gclid)/.test(k))o[k]=v});
   function exito(){
-   ev('Lead');
+   ev('Lead');if(f.hasAttribute('data-cart'))window.__cartVaciar();
    var txt=f.getAttribute('data-exito'),w='';
    if(AJ.wa&&AJ.wac){var n=o.nombre||'',of=o.oferta?(' ('+o.oferta+')'):'';w='<a class="btn" style="margin-top:14px" target="_blank" rel="noopener" href="https://wa.me/'+AJ.wa+'?text='+encodeURIComponent('Hola, soy '+n+'. Acabo de hacer mi pedido'+of+'. Quiero confirmarlo.')+'">Confirmar por WhatsApp</a>'}
    var box=d.createElement('div');box.className='exito';box.setAttribute('role','status');
@@ -691,6 +777,6 @@ def render(
     cfg_js = json.dumps(cfg, ensure_ascii=False).replace("</", "<\\/")
     return (
         f'<!doctype html><html lang="{e(idioma)}"><head>{"".join(cab)}<style>:root{{{variables}}}{CSS}</style></head><body>'
-        f'{"".join(avisos)}<main>{"".join(medio)}</main>{"".join(pies)}{fijo}{wa_btn}'
+        f'{"".join(avisos)}<main>{"".join(medio)}</main>{"".join(pies)}{fijo}{wa_btn}{html_carrito(c) if c.carrito else ""}'
         f'<script>window.__PS={cfg_js};{JS_BASE}</script></body></html>'
     )
