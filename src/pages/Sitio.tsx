@@ -30,6 +30,10 @@ const AJUSTES: { titulo: string; campos: Campo[] }[] = [
     titulo: "Tienda",
     campos: [
       { k: "carrito", t: "bool", etiqueta: "Activar carrito de compras", ayuda: "Con un bloque «Catálogo de productos»: los clientes agregan varios productos, ven el total y confirman el pedido. Los precios deben tener números (ej. $ 49.900)." },
+      { k: "pago_contra_entrega", t: "bool", etiqueta: "Ofrecer pago contra entrega", ayuda: "El cliente paga en efectivo al recibir." },
+      { k: "pago_anticipado", t: "bool", etiqueta: "Ofrecer pago anticipado", ayuda: "El cliente elige al pedir. Si activas los dos, escoge entre ambos." },
+      { k: "pago_instrucciones", t: "largo", etiqueta: "Instrucciones del pago anticipado", ph: "Nequi 300 123 4567 a nombre de… Envía el comprobante por WhatsApp.", ayuda: "Se muestran al cliente después de pedir (máx. 300 caracteres)." },
+      { k: "pago_enlace", t: "enlace", etiqueta: "Enlace de pago (opcional)", ayuda: "Un link de pago de Wompi, Mercado Pago, PayU, Stripe u otra pasarela. Aparece como botón «Pagar ahora»." },
       { k: "carrito_pago", t: "texto", etiqueta: "Nota de pago del carrito", ph: "Pago contra entrega: pagas cuando recibes." },
       { k: "carrito_exito", t: "largo", etiqueta: "Mensaje tras confirmar el pedido" },
     ],
@@ -80,12 +84,15 @@ export default function SitioEditor() {
   const tab = (["diseno", "ajustes", "publicar", "envios"].includes(params.get("tab") || "") ? params.get("tab") : "diseno") as Tab;
   const irA = (t: Tab) => setParams(t === "diseno" ? {} : { tab: t }, { replace: true });
 
+  const [cfAuto, setCfAuto] = useState(false);
+  const pendientePub = useRef(false); // hay un guardado real que todavía no se publicó
   const sucio = useRef(false);
   const ultimo = useRef<{ contenido: ContenidoSitio; nombre: string } | null>(null);
   const iframe = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     api.sitio(id).then((s) => { setSitio(s); setContenido(s.contenido); setNombre(s.nombre); }).catch((e) => setError((e as Error).message));
+    api.cfEstado(id).then((e) => setCfAuto(e.auto && e.configurado)).catch(() => {});
   }, [id]);
 
   // ---- cambios del usuario: marcan el documento como modificado
@@ -105,6 +112,7 @@ export default function SitioEditor() {
       try {
         const s = await api.guardarSitio(id, { contenido, nombre: nombre.trim() || "Sitio" });
         sucio.current = false;
+        pendientePub.current = true;
         setSitio((p) => (p ? { ...p, nombre: s.nombre, slug: s.slug, actualizado: s.actualizado } : s));
         setEstado("guardado");
       } catch (e) {
@@ -114,6 +122,16 @@ export default function SitioEditor() {
     }, 900);
     return () => clearTimeout(t);
   }, [contenido, nombre, id, toast]);
+
+  // publicación automática en Cloudflare: unos segundos después de guardar, si está activada
+  useEffect(() => {
+    if (!cfAuto || estado !== "guardado" || !pendientePub.current) return;
+    const t = setTimeout(() => {
+      pendientePub.current = false;
+      api.cfPublicar(id).then(() => toast("Landing actualizada en Cloudflare")).catch((e) => toast((e as Error).message, "error"));
+    }, 5000);
+    return () => clearTimeout(t);
+  }, [cfAuto, estado, sitio?.actualizado, id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // al salir con cambios pendientes, se guardan
   useEffect(() => () => {
@@ -317,7 +335,7 @@ export default function SitioEditor() {
               ))}
             </div>
           )}
-          {tab === "publicar" && <Publicar sitio={sitio} onCambio={(s) => setSitio((p) => (p ? { ...p, publicado: s.publicado, url_publica: s.url_publica } : s))} />}
+          {tab === "publicar" && <Publicar sitio={sitio} onAuto={setCfAuto} onCambio={(s) => setSitio((p) => (p ? { ...p, publicado: s.publicado, url_publica: s.url_publica } : s))} />}
           {tab === "envios" && <Envios sitioId={id} onLeidos={() => setSitio((p) => (p ? { ...p, envios_nuevos: 0 } : p))} />}
         </div>
       )}

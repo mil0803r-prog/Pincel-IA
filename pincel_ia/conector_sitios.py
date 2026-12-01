@@ -96,3 +96,14 @@ def actualizar_sitio(id: str, tema: dict | None = None, ajustes: dict | None = N
         return _vista(sitios.actualizar_sitio(id, {"contenido": c}))
     except (db.Invalido, db.NoEncontrado) as e:
         return {"ok": False, "error": str(e)}
+
+
+@mcp.tool(annotations=ESCRITURA)
+def publicar_sitio(id: str) -> dict:
+    """Publica el sitio en Cloudflare con la cuenta ya conectada en Pincel IA (la clave del panel de pedidos debe estar
+    definida en la pestaña Publicar). Devuelve la dirección pública y la del panel de pedidos."""
+    try:
+        r = sitios.cf_publicar(id)
+        return {"ok": True, "url": r["url"], "panel_de_pedidos": r["admin"], "archivos": r["archivos"], "avisos": r["avisos"]}
+    except (db.Invalido, db.NoEncontrado) as e:
+        return {"ok": False, "error": str(e)}

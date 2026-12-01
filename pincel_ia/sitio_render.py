@@ -297,6 +297,24 @@ CAMPOS_FORM = [
 ]
 
 
+
+def pago_html(c: Ctx) -> str:
+    """Selector de método de pago. Sin pago anticipado activado no se muestra nada: todo sigue siendo contra entrega."""
+    contra = c.aj.get("pago_contra_entrega", True) is not False
+    anticipado = bool(c.aj.get("pago_anticipado"))
+    if anticipado and not contra:
+        return '<input type="hidden" name="metodo" value="anticipado">'
+    if not anticipado:
+        return ""
+    return (
+        '<fieldset class="ofertas"><legend>Método de pago</legend>'
+        '<label class="op"><input type="radio" name="metodo" value="contra_entrega" checked>'
+        "<span><b>Pago contra entrega</b><em>Pagas al recibir</em></span></label>"
+        '<label class="op"><input type="radio" name="metodo" value="anticipado">'
+        "<span><b>Pago anticipado</b><em>Pagas ahora</em></span></label></fieldset>"
+    )
+
+
 def b_formulario(c: Ctx, d: dict, i: int) -> str:
     c.usa_form = True
     campos = d.get("campos") if isinstance(d.get("campos"), dict) else {"nombre": True, "telefono": True, "ciudad": True, "direccion": True}
@@ -331,7 +349,7 @@ def b_formulario(c: Ctx, d: dict, i: int) -> str:
         f'<section id="pedido" class="pedido"><div class="c estrecho"><div class="form-caja">'
         f'<h2 class="tc">{e(d.get("titulo"))}</h2>{sub}'
         f'<form data-f action="{e(c.accion)}" method="post" data-exito="{exito}"{" data-vista" if c.modo == "vista" else ""} novalidate>'
-        f'{html_ofertas}{"".join(filas)}'
+        f'{html_ofertas}{pago_html(c)}{"".join(filas)}'
         f'<input class="trampa" name="_web" tabindex="-1" autocomplete="off" aria-hidden="true">{ts}'
         f'<button class="btn grande" type="submit">{e(d.get("boton") or "Enviar")}</button>'
         f'<p class="msg" role="status" aria-live="polite"></p>{pago}</form></div></div></section>'
@@ -431,7 +449,7 @@ def html_carrito(c: Ctx) -> str:
         '<ul class="cart-items"></ul><p class="cart-vacio">Tu carrito está vacío.</p>'
         '<p class="cart-total">Total: <b data-cart-total>$ 0</b></p>'
         f'<form data-f data-cart action="{e(c.accion)}" method="post" data-exito="{exito}"{" data-vista" if c.modo == "vista" else ""} novalidate>'
-        f'{campos}<input type="hidden" name="pedido"><input type="hidden" name="total">'
+        f'{campos}{pago_html(c)}<input type="hidden" name="pedido"><input type="hidden" name="total">'
         f'<input class="trampa" name="_web" tabindex="-1" autocomplete="off" aria-hidden="true">{ts}'
         '<button class="btn grande" type="submit">Confirmar pedido</button>'
         '<p class="msg" role="status" aria-live="polite"></p>'
@@ -653,7 +671,7 @@ $$('form[data-f]').forEach(function(f){
    var txt=f.getAttribute('data-exito'),w='';
    if(AJ.wa&&AJ.wac){var n=o.nombre||'',of=o.oferta?(' ('+o.oferta+')'):'';w='<a class="btn" style="margin-top:14px" target="_blank" rel="noopener" href="https://wa.me/'+AJ.wa+'?text='+encodeURIComponent('Hola, soy '+n+'. Acabo de hacer mi pedido'+of+'. Quiero confirmarlo.')+'">Confirmar por WhatsApp</a>'}
    var box=d.createElement('div');box.className='exito';box.setAttribute('role','status');
-   var b=d.createElement('b');b.textContent='🎉 ¡Pedido recibido!';var p=d.createElement('p');p.textContent=txt;box.appendChild(b);box.appendChild(p);if(w){var tmp=d.createElement('div');tmp.innerHTML=w;box.appendChild(tmp.firstChild)}
+   var b=d.createElement('b');b.textContent='🎉 ¡Pedido recibido!';var p=d.createElement('p');p.textContent=txt;box.appendChild(b);box.appendChild(p);if(o.metodo==='anticipado'){var pg=d.createElement('div');pg.style.cssText='margin-top:12px;padding:12px;border:1px dashed var(--color);border-radius:var(--radio)';var pt=d.createElement('b');pt.textContent=o.total?('Total a pagar: '+o.total):'Pago anticipado';pg.appendChild(pt);if(AJ.pi){var pi=d.createElement('p');pi.style.whiteSpace='pre-line';pi.textContent=AJ.pi;pg.appendChild(pi)}if(AJ.pl){var pa=d.createElement('a');pa.className='btn';pa.target='_blank';pa.rel='noopener';pa.href=AJ.pl;pa.textContent='Pagar ahora';pg.appendChild(pa)}box.appendChild(pg)}if(w){var tmp=d.createElement('div');tmp.innerHTML=w;box.appendChild(tmp.firstChild)}
    f.replaceWith(box);box.scrollIntoView({block:'center',behavior:'smooth'})}
   btn.disabled=true;var antes=btn.textContent;btn.textContent='Enviando…';
   if(f.hasAttribute('data-vista')){setTimeout(exito,500);return}
@@ -757,6 +775,12 @@ def render(
         cfg["vista"] = True
     if c.turnstile and modo != "vista":
         cfg["ts"] = aj["turnstile_sitekey"]
+    if aj.get("pago_anticipado"):
+        if str(aj.get("pago_instrucciones", "")).strip():
+            cfg["pi"] = str(aj["pago_instrucciones"])[:300]
+        enlace_pago = url_ok(aj.get("pago_enlace"))
+        if enlace_pago.startswith("https://"):
+            cfg["pl"] = enlace_pago
     if wa_num:
         cfg["wa"] = wa_num
         cfg["wac"] = bool(aj.get("whatsapp_confirmar", True))

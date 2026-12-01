@@ -78,6 +78,10 @@ MAX_BYTES = 25 * 1024 * 1024
 # Tope de tamaño de una petición/respuesta de función. Vercel permite ~4,5 MB; dejamos margen.
 LIMITE_SUBIDA = int(os.environ.get("PINCEL_LIMITE_SUBIDA", 4_000_000 if VERCEL else 0))
 
+# Publicación automática en Cloudflare: credenciales SOLO en variables del servidor (nunca en la base ni en el navegador).
+CF_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
+CF_CUENTA = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+
 # Solo para pruebas locales: permite importar landings desde direcciones de la red interna (por defecto se bloquean).
 PERMITIR_REDES_PRIVADAS = os.environ.get("PINCEL_PERMITIR_REDES_PRIVADAS") == "1"
 

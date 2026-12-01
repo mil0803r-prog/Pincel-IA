@@ -11,7 +11,7 @@
  * y un cron lo reintenta cada 15 minutos si no respondió.
  */
 
-const CAMPOS = ["nombre", "telefono", "correo", "ciudad", "direccion", "notas", "oferta", "pedido", "total"];
+const CAMPOS = ["nombre", "telefono", "correo", "ciudad", "direccion", "notas", "oferta", "pedido", "total", "metodo"];
 const EXTRAS = ["_url", "_ref", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "ttclid", "gclid"];
 const MAX_CUERPO = 16 * 1024;
 const MAX_POR_10_MIN = 6;
@@ -45,6 +45,7 @@ function limpiar(crudo) {
 }
 
 function validar(datos) {
+  if (datos.metodo && !["contra_entrega", "anticipado"].includes(datos.metodo)) delete datos.metodo;
   if (datos.telefono) {
     const n = datos.telefono.replace(/\D/g, "");
     if (n.length < 7 || n.length > 15) return "Escribe un número de celular válido.";
@@ -180,7 +181,7 @@ const PANEL = `<!doctype html><title>Pedidos</title>${ESTILO}<main>
 <form method="post" action="/admin/salir"><button type="submit">Salir</button></form></div></div>
 <div id="lista" class="mut">Cargando…</div></main>
 <script>
-var ES=${JSON.stringify(ESTADOS)},ET={nombre:"Nombre",telefono:"Celular",correo:"Correo",ciudad:"Ciudad",direccion:"Dirección",oferta:"Oferta",pedido:"Pedido",total:"Total",notas:"Comentarios"};
+var ES=${JSON.stringify(ESTADOS)},ET={nombre:"Nombre",telefono:"Celular",correo:"Correo",ciudad:"Ciudad",direccion:"Dirección",oferta:"Oferta",pedido:"Pedido",total:"Total",metodo:"Pago",notas:"Comentarios"};
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function api(m,u,b){return fetch(u,{method:m,headers:{"x-admin":"1","content-type":"application/json"},body:b?JSON.stringify(b):undefined}).then(function(r){if(r.status===401){location.reload();throw 0}return r.json()})}
 function cargar(){api("GET","/api/admin/pedidos").then(function(d){

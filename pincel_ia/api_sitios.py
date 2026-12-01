@@ -172,6 +172,25 @@ async def paquete_imagen(request: Request) -> Response:
         return _error(e)
 
 
+@auth.requiere_sesion
+async def cloudflare(request: Request) -> Response:
+    sid = request.path_params["sid"]
+    try:
+        if request.method == "GET":
+            return JSONResponse(await asyncio.to_thread(sitios.cf_estado, sid))
+        return JSONResponse(await asyncio.to_thread(sitios.cf_guardar, sid, await _json(request)))
+    except Exception as e:
+        return _error(e)
+
+
+@auth.requiere_sesion
+async def cloudflare_publicar(request: Request) -> Response:
+    try:
+        return JSONResponse(await asyncio.to_thread(sitios.cf_publicar, request.path_params["sid"]))
+    except Exception as e:
+        return _error(e)
+
+
 # ---------------------------------------------------------------- público
 
 def _ip(request: Request) -> str:
@@ -252,6 +271,8 @@ rutas = [
     Route("/api/sitios/{sid}/envios.csv", envios_csv, methods=["GET"]),
     Route("/api/sitios/{sid}/paquete", paquete, methods=["GET"]),
     Route("/api/sitios/{sid}/paquete/imagen", paquete_imagen, methods=["GET"]),
+    Route("/api/sitios/{sid}/cloudflare", cloudflare, methods=["GET", "PUT"]),
+    Route("/api/sitios/{sid}/cloudflare/publicar", cloudflare_publicar, methods=["POST"]),
     Route("/api/f/{sid}", recibir, methods=["POST"]),
     Route("/s/{slug}", pagina, methods=["GET"]),
 ]

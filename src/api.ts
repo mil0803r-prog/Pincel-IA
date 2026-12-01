@@ -114,6 +114,12 @@ export type PlanPaquete = {
   slug: string; textos: Record<string, string>; imagenes: { ruta: string; origen: string; ancho: number }[]; avisos: string[]; bytes_html: number;
 };
 
+export type EstadoCF = {
+  configurado: boolean; admin_key: boolean; turnstile_secret: boolean; auto: boolean;
+  url: string; admin_url: string; publicado_en: string; ultimo_error: string;
+};
+export type ResultadoCF = EstadoCF & { archivos: number; avisos: string[] };
+
 export class ApiError extends Error {
   status: number;
   constructor(msg: string, status: number) {
@@ -229,6 +235,10 @@ const apiReal = {
   enviosSitio: (id: string) => pedir<{ total: number; items: EnvioSitio[] }>(`/api/sitios/${id}/envios`),
   leerEnviosSitio: (id: string) => pedir(`/api/sitios/${id}/envios/leer`, { method: "POST" }),
   quitarEnvioSitio: (id: string, eid: string) => pedir(`/api/sitios/${id}/envios/${eid}`, { method: "DELETE" }),
+  cfEstado: (id: string) => pedir<EstadoCF>(`/api/sitios/${id}/cloudflare`),
+  cfGuardar: (id: string, cambios: Partial<{ admin_key: string; turnstile_secret: string; auto: boolean }>) =>
+    pedir<EstadoCF>(`/api/sitios/${id}/cloudflare`, { method: "PUT", body: json(cambios) }),
+  cfPublicar: (id: string) => pedir<ResultadoCF>(`/api/sitios/${id}/cloudflare/publicar`, { method: "POST" }),
   paqueteSitio: (id: string) => pedir<PlanPaquete>(`/api/sitios/${id}/paquete`),
 
   imagenes: (campana?: string, desde = 0, limite = 60) => {

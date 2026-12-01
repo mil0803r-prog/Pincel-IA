@@ -425,7 +425,7 @@ def html_publico(sitio: dict) -> str:
 
 # ---------------------------------------------------------------- envíos de formularios
 
-CAMPOS_ENVIO = ("nombre", "telefono", "correo", "ciudad", "direccion", "notas", "oferta", "pedido", "total")
+CAMPOS_ENVIO = ("nombre", "telefono", "correo", "ciudad", "direccion", "notas", "oferta", "pedido", "total", "metodo")
 
 
 def limpiar_envio(crudo: dict) -> dict:
@@ -439,6 +439,8 @@ def limpiar_envio(crudo: dict) -> dict:
         v = crudo.get(k)
         if isinstance(v, str) and v.strip():
             datos[k] = v.strip()[:300]
+    if datos.get("metodo") not in (None, "contra_entrega", "anticipado"):
+        del datos["metodo"]
     if "telefono" in datos:
         digitos = re.sub(r"\D", "", datos["telefono"])
         if not 7 <= len(digitos) <= 15:
@@ -532,3 +534,56 @@ def csv_envios(sitio_id: str) -> str:
         fila = [("'" + v if re.match(r"^([=@]|[+\-](?!\d))", v) else v) for v in (str(x["datos"].get(c, "")) for c in columnas)]
         w.writerow([x["creado"], *fila, x["pais"]])
     return buf.getvalue()
+
+
+# ---------------------------------------------------------------- publicación en Cloudflare
+
+def cf_estado(sid: str) -> dict:
+    """Estado de la publicación automática. Nunca devuelve los secretos: solo si están definidos."""
+    from . import cloudflare_api
+
+    obtener_sitio(sid)
+    with conexion() as con:
+        f = con.execute("SELECT * FROM sitio_cf WHERE sitio_id = ?", (sid,)).fetchone()
+    return {
+        "configurado": cloudflare_api.configurado(),
+        "admin_key": bool(f and f["admin_key"]), "turnstile_secret": bool(f and f["turnstile_secret"]),
+        "auto": bool(f and f["auto"]), "url": f["url"] if f else "", "admin_url": (f["url"] + "/admin") if f and f["url"] else "",
+        "publicado_en": f["publicado_en"] if f else "", "ultimo_error": f["ultimo_error"] if f else "",
+    }
+
+
+def cf_guardar(sid: str, cambios: dict) -> dict:
+    obtener_sitio(sid)
+    with conexion() as con:
+        con.execute("INSERT INTO sitio_cf (sitio_id) VALUES (?) ON CONFLICT (sitio_id) DO NOTHING", (sid,))
+        if "admin_key" in cambios:
+            clave = _texto(cambios["admin_key"], 200).strip()
+            if clave and len(clave) < 8:
+                raise Invalido("La clave del panel de pedidos debe tener al menos 8 caracteres.")
+            if clave:
+                con.execute("UPDATE sitio_cf SET admin_key = ? WHERE sitio_id = ?", (clave, sid))
+        if "turnstile_secret" in cambios:
+            con.execute("UPDATE sitio_cf SET turnstile_secret = ? WHERE sitio_id = ?", (_texto(cambios["turnstile_secret"], 200).strip(), sid))
+        if "auto" in cambios:
+            con.execute("UPDATE sitio_cf SET auto = ? WHERE sitio_id = ?", (1 if cambios["auto"] else 0, sid))
+    return cf_estado(sid)
+
+
+def cf_publicar(sid: str) -> dict:
+    from . import cloudflare_api
+
+    sitio = obtener_sitio(sid)
+    with conexion() as con:
+        f = con.execute("SELECT * FROM sitio_cf WHERE sitio_id = ?", (sid,)).fetchone()
+    if not f or not f["admin_key"]:
+        raise Invalido("Define primero la clave de tu panel de pedidos (mínimo 8 caracteres).")
+    try:
+        r = cloudflare_api.publicar(sitio, {"ADMIN_KEY": f["admin_key"], "TURNSTILE_SECRET": f["turnstile_secret"]})
+    except cloudflare_api.CFError as e:
+        with conexion() as con:
+            con.execute("UPDATE sitio_cf SET ultimo_error = ? WHERE sitio_id = ?", (str(e)[:500], sid))
+        raise Invalido(str(e))
+    with conexion() as con:
+        con.execute("UPDATE sitio_cf SET url = ?, publicado_en = ?, ultimo_error = '' WHERE sitio_id = ?", (r["url"], ahora(), sid))
+    return {**r, **cf_estado(sid)}

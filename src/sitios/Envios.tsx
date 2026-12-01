@@ -3,7 +3,7 @@ import { Download, Inbox, MapPin, MessageCircle, Phone, Trash2 } from "lucide-re
 import { api, fecha, type EnvioSitio } from "../api";
 import { Confirmar, Vacio, useToast } from "../components/ui";
 
-const ETIQUETAS: Record<string, string> = { nombre: "Nombre", telefono: "Celular", correo: "Correo", ciudad: "Ciudad", direccion: "Dirección", notas: "Comentarios", oferta: "Oferta", pedido: "Pedido", total: "Total" };
+const ETIQUETAS: Record<string, string> = { nombre: "Nombre", telefono: "Celular", correo: "Correo", ciudad: "Ciudad", direccion: "Dirección", notas: "Comentarios", oferta: "Oferta", pedido: "Pedido", total: "Total", metodo: "Pago" };
 
 function waLink(tel: string, nombre?: string) {
   const n = tel.replace(/\D/g, "");

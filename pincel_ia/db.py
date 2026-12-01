@@ -156,6 +156,15 @@ CREATE TABLE IF NOT EXISTS sitio_medios (
     bytes     INTEGER NOT NULL,
     creado    TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS sitio_cf (
+    sitio_id         TEXT PRIMARY KEY REFERENCES sitios(id) ON DELETE CASCADE,
+    admin_key        TEXT NOT NULL DEFAULT '',
+    turnstile_secret TEXT NOT NULL DEFAULT '',
+    auto             INTEGER NOT NULL DEFAULT 0,
+    url              TEXT NOT NULL DEFAULT '',
+    publicado_en     TEXT NOT NULL DEFAULT '',
+    ultimo_error     TEXT NOT NULL DEFAULT ''
+);
 CREATE INDEX IF NOT EXISTS idx_sitio_medios ON sitio_medios(sitio_id, creado);
 CREATE INDEX IF NOT EXISTS idx_referencias_campana ON referencias(campana_id);
 CREATE INDEX IF NOT EXISTS idx_imagenes_campana ON imagenes(campana_id);
