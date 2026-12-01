@@ -19,6 +19,7 @@ mcp = MCPServer(
     instructions=(
         "Pincel IA es la plataforma de campañas de imágenes del usuario. "
         "Desde Claude: usa `crear_campana` con TODOS los prompts de imagen juntos. "
+        "SITIOS (landings y tiendas propias): `crear_sitio` desde plantilla, luego `actualizar_bloque`/`actualizar_sitio` con el copy real; nunca inventes testimonios, precios ni garantías. "
         "SECCIÓN LANDING (adaptar landings a un mercado): `obtener_mercado` primero (si faltan país, moneda e idioma, pregúntalos); "
         "`crear_landing` / `importar_landing` traen las imágenes en orden con sus medidas; `registrar_auditoria` guarda la revisión; "
         "pregunta SIEMPRE al usuario si conserva o cambia los precios en cada landing (no lo decidas por él). "
@@ -266,3 +267,4 @@ async def subir_imagen(campana: str, numero: int, imagen: dict | str) -> dict:
 
 
 from . import conector_landing  # noqa: E402,F401  (registra las herramientas de la sección Landing)
+from . import conector_sitios  # noqa: E402,F401  (registra las herramientas del constructor de sitios)

@@ -129,6 +129,7 @@ _SECCION = {
     "obtener_prompts": "Campañas", "subir_imagen": "Campañas", "subir_referencia": "Campañas",
     "obtener_mercado": "Landing", "crear_landing": "Landing", "importar_landing": "Landing", "registrar_auditoria": "Landing",
     "estado_landing": "Landing", "obtener_ediciones": "Landing", "subir_edicion": "Landing",
+    "listar_sitios": "Sitios", "crear_sitio": "Sitios", "obtener_sitio": "Sitios", "actualizar_bloque": "Sitios", "actualizar_sitio": "Sitios",
 }
 _PARA = {"obtener_prompts": "chatgpt", "subir_imagen": "chatgpt", "obtener_ediciones": "chatgpt", "subir_edicion": "chatgpt", "subir_referencia": "ambos"}
 
