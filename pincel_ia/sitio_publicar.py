@@ -136,11 +136,11 @@ def planear(sitio: dict) -> dict:
 main = "src/worker.js"
 compatibility_date = "2025-09-01"
 
-# Cloudflare sirve la carpeta public/ desde su red; el Worker solo se ejecuta en /api/*
+# Cloudflare sirve la carpeta public/ desde su red; el Worker solo se ejecuta en /api/* y /admin (tu panel de pedidos)
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/admin", "/admin/*"]
 
 [[d1_databases]]
 binding = "DB"
@@ -149,9 +149,12 @@ database_id = "PEGA-AQUI-EL-ID-DE-TU-BASE-D1"
 
 [vars]
 SITIO_ID = "{sitio["id"]}"
-PINCEL_WEBHOOK = "{sitio["webhook"]}"
 
-# Reintenta cada 15 minutos los contactos que el panel aún no recibió
+# Opcional: reenviar también cada pedido al panel de Pincel IA (además de guardarlo aquí).
+# Quita el # de la línea siguiente y guarda el secreto con: npx wrangler secret put PINCEL_SECRET
+# PINCEL_WEBHOOK = "{sitio["webhook"]}"
+
+# Reintenta cada 15 minutos los pedidos que el panel de Pincel aún no recibió (solo si activas el reenvío)
 [triggers]
 crons = ["*/15 * * * *"]
 '''
@@ -213,8 +216,8 @@ def _leeme(sitio: dict) -> str:
     slug = sitio["slug"]
     return f"""# {sitio["nombre"]} — publicar en Cloudflare
 
-Este paquete se publica con **Workers + archivos estáticos**: la página sale desde la red de Cloudflare
-(rápida en cualquier país), y el formulario lo recibe un Worker que valida, guarda en D1 y avisa a Pincel IA.
+Todo vive en Cloudflare: la landing (archivos estáticos desde su red), el formulario (Worker con Turnstile),
+los pedidos (base D1) y tu panel de pedidos en `/admin`. No necesitas ningún otro servidor para vender.
 
 ## Una sola vez
 1. Cuenta gratuita en https://dash.cloudflare.com y Node.js 20 o superior.
@@ -224,7 +227,7 @@ Este paquete se publica con **Workers + archivos estáticos**: la página sale d
    npx wrangler login
    ```
 
-## Crear la base de datos de envíos
+## Base de datos de pedidos
 ```bash
 npx wrangler d1 create {slug}-envios
 ```
@@ -233,15 +236,15 @@ Copia el `database_id` que muestra y pégalo en `wrangler.toml` (reemplaza `PEGA
 npx wrangler d1 execute {slug}-envios --remote --file=schema.sql
 ```
 
-## Conectar los envíos con tu panel de Pincel IA
-En el panel, pestaña **Publicar**, copia el **secreto del sitio** y guárdalo en Cloudflare:
+## Clave de tu panel de pedidos
+Elige una clave larga (la usarás para entrar a `/admin`) y guárdala:
 ```bash
-npx wrangler secret put PINCEL_SECRET
+npx wrangler secret put ADMIN_KEY
 ```
 
 ## Proteger el formulario con Turnstile (recomendado, gratis)
 1. En Cloudflare: **Turnstile → Add widget**; agrega tu dominio y copia la *Site key* y la *Secret key*.
-2. En Pincel IA (pestaña **Ajustes** del sitio) pega la *Site key* y vuelve a descargar este paquete.
+2. En Pincel IA (Ajustes del sitio → Protección) pega la *Site key* y vuelve a descargar este paquete.
 3. Guarda la clave secreta:
    ```bash
    npx wrangler secret put TURNSTILE_SECRET
@@ -251,10 +254,10 @@ npx wrangler secret put PINCEL_SECRET
 ```bash
 npx wrangler deploy
 ```
-Te dará una dirección `https://{slug}.TU-USUARIO.workers.dev`. Para usar tu dominio: en Cloudflare ve a
-**Workers & Pages → {slug} → Settings → Domains & Routes → Add → Custom domain**.
+Te dará una dirección `https://{slug}.TU-USUARIO.workers.dev`. Tus pedidos están en `https://{slug}.TU-USUARIO.workers.dev/admin`.
+Para usar tu dominio: **Workers & Pages → {slug} → Settings → Domains & Routes → Add → Custom domain**.
 
-## Actualizar el sitio
+## Actualizar la landing
 Edita en Pincel IA, descarga el paquete nuevo, copia **solo la carpeta `public/`** sobre la anterior y ejecuta
 `npx wrangler deploy`. Tu `wrangler.toml`, la base de datos y los secretos no cambian.
 
@@ -262,11 +265,18 @@ Edita en Pincel IA, descarga el paquete nuevo, copia **solo la carpeta `public/`
 - Turnstile y una trampa invisible para robots.
 - Máximo 6 envíos por visitante cada 10 minutos (se guarda una huella, nunca la IP).
 - Solo se aceptan los campos del formulario, con tamaño máximo.
-- Cada contacto se firma (HMAC) al enviarse a Pincel IA, y se reintenta cada 15 minutos si el panel no respondió.
+- El panel `/admin` pide clave, bloquea tras 5 intentos fallidos y usa una cookie segura.
 
-## Ver los contactos
-En Pincel IA, pestaña **Envíos**. También quedan en D1:
+## Opcional: ver también los pedidos en Pincel IA
+En `wrangler.toml` quita el `#` de la línea `PINCEL_WEBHOOK` y guarda el secreto del sitio
+(pestaña Publicar de Pincel IA):
 ```bash
-npx wrangler d1 execute {slug}-envios --remote --command "SELECT creado, datos FROM envios ORDER BY creado DESC LIMIT 20"
+npx wrangler secret put PINCEL_SECRET
+```
+Cada pedido se firma (HMAC) al enviarse, y se reintenta cada 15 minutos si Pincel IA no respondió.
+
+## Ver los pedidos desde la terminal
+```bash
+npx wrangler d1 execute {slug}-envios --remote --command "SELECT creado, datos, estado FROM envios ORDER BY creado DESC LIMIT 20"
 ```
 """

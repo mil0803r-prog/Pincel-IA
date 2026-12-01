@@ -87,7 +87,7 @@ export default function Publicar({ sitio, onCambio }: { sitio: Sitio; onCambio: 
         <div className="row gap-12"><span className="tile-icon"><Cloud size={18} /></span><h2 style={{ margin: 0 }}>Publicar en Cloudflare</h2></div>
         <p className="muted">
           La página se sirve como archivos estáticos desde la red de Cloudflare (la más rápida) y el formulario lo recibe un Worker con Turnstile,
-          que guarda en D1 y avisa a este panel.
+          que guarda los pedidos en D1 y te los muestra en tu propio panel, <code>/admin</code>. No dependes de ningún otro servidor para vender.
         </p>
         <button className="btn glow" onClick={descargar} disabled={progreso !== null}>
           {progreso ? <Loader2 size={16} className="spin" /> : <Download size={16} />} {progreso ?? "Descargar paquete para Cloudflare"}
@@ -101,18 +101,23 @@ export default function Publicar({ sitio, onCambio }: { sitio: Sitio; onCambio: 
         <Comando texto={`npx wrangler d1 create ${slug}-envios`} />
         <p className="small muted">Pega el <code>database_id</code> que muestra en <code>wrangler.toml</code> y crea la tabla:</p>
         <Comando texto={`npx wrangler d1 execute ${slug}-envios --remote --file=schema.sql`} />
-        <h3 className="se-paso">3. Conectar con este panel</h3>
-        <p className="small muted">Guarda el secreto de abajo en Cloudflare (te lo pide al ejecutar):</p>
-        <Comando texto="npx wrangler secret put PINCEL_SECRET" />
-        <div className="field" style={{ marginTop: 10 }}>
-          <label>Secreto del sitio</label>
-          <div className="row gap-6">
-            <input className="input" readOnly type={verSecreto ? "text" : "password"} value={sitio.secreto} onFocus={(e) => e.currentTarget.select()} />
-            <button className="icon-btn" onClick={() => setVerSecreto((v) => !v)} aria-label={verSecreto ? "Ocultar" : "Mostrar"}>{verSecreto ? <EyeOff size={16} /> : <Eye size={16} />}</button>
-            <button className="btn sm" onClick={() => copiar(sitio.secreto, "Secreto copiado")}><Copy size={14} /> Copiar</button>
+        <h3 className="se-paso">3. Clave de tu panel de pedidos</h3>
+        <p className="small muted">Tus pedidos se guardan en Cloudflare y los ves en <code>tu-sitio/admin</code>. Elige una clave larga y guárdala (te la pide al ejecutar):</p>
+        <Comando texto="npx wrangler secret put ADMIN_KEY" />
+        <details style={{ marginTop: 10 }}>
+          <summary className="small" style={{ cursor: "pointer" }}>Opcional: ver también los pedidos aquí, en Pincel IA</summary>
+          <p className="small muted" style={{ margin: "8px 0" }}>Activa la línea <code>PINCEL_WEBHOOK</code> en <code>wrangler.toml</code> y guarda este secreto:</p>
+          <Comando texto="npx wrangler secret put PINCEL_SECRET" />
+          <div className="field" style={{ marginTop: 10 }}>
+            <label>Secreto del sitio</label>
+            <div className="row gap-6">
+              <input className="input" readOnly type={verSecreto ? "text" : "password"} value={sitio.secreto} onFocus={(e) => e.currentTarget.select()} />
+              <button className="icon-btn" onClick={() => setVerSecreto((v) => !v)} aria-label={verSecreto ? "Ocultar" : "Mostrar"}>{verSecreto ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+              <button className="btn sm" onClick={() => copiar(sitio.secreto, "Secreto copiado")}><Copy size={14} /> Copiar</button>
+            </div>
+            <span className="hint">No lo compartas ni lo pegues en el sitio: sirve para comprobar que los pedidos vienen de tu Worker.</span>
           </div>
-          <span className="hint">No lo compartas ni lo pegues en el sitio: sirve para comprobar que los contactos vienen de tu Worker.</span>
-        </div>
+        </details>
         <h3 className="se-paso">4. Turnstile (recomendado)</h3>
         <p className="small muted">En Cloudflare → Turnstile crea un widget con tu dominio. Pega la <b>Site key</b> en Ajustes → Protección, vuelve a descargar el paquete y guarda la clave secreta:</p>
         <Comando texto="npx wrangler secret put TURNSTILE_SECRET" />
