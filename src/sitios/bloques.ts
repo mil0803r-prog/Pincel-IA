@@ -4,7 +4,7 @@
  * 1) defínelo aquí, 2) añade su función de render en pincel_ia/sitio_render.py (diccionario BLOQUES).
  */
 import {
-  Clock, Gift, HelpCircle, Image as ImageIcon, LayoutPanelTop, Megaphone, MessageSquareQuote, PlaySquare, ShieldCheck, ShoppingBag,
+  Clock, Columns2, Gift, ListOrdered, Package, Star, Table2, HelpCircle, Image as ImageIcon, LayoutPanelTop, Megaphone, MessageSquareQuote, PlaySquare, ShieldCheck, ShoppingBag,
   Sparkles, Tag, TextCursorInput, Type, type LucideIcon,
 } from "lucide-react";
 import type { Bloque } from "../api";
@@ -53,6 +53,47 @@ export const BLOQUES: Record<string, DefBloque> = {
       { k: "items", t: "lista", etiqueta: "Beneficios", item: [t("icono", "Icono (emoji)", "⚡"), t("titulo", "Título"), largo("texto", "Texto")], nuevo: () => ({ icono: "✅", titulo: "Beneficio", texto: "" }), titulo: (x) => x.titulo || "Beneficio", agregar: "Agregar beneficio", max: 12 },
     ],
     nuevo: () => ({ titulo: "¿Por qué elegirlo?", items: [{ icono: "⚡", titulo: "Resultados rápidos", texto: "" }, { icono: "🛡️", titulo: "Calidad garantizada", texto: "" }, { icono: "💳", titulo: "Paga al recibir", texto: "" }] }),
+  },
+  producto: {
+    nombre: "Página de producto", descripcion: "Galería con miniaturas, precio, paquetes, stock y botón de compra.", icono: Package,
+    campos: [
+      t("titulo", "Nombre del producto"), t("calificacion", "Calificación (1 a 5)", "4.8"), t("resenas", "Cantidad de reseñas", "1.248"),
+      largo("descripcion", "Descripción corta"),
+      { k: "imagenes", t: "lista", etiqueta: "Fotos (la primera es la principal)", item: [img("imagen", "Foto")], nuevo: () => ({ imagen: "" }), titulo: (x) => (x.imagen ? "Foto" : "Foto vacía"), agregar: "Agregar foto", max: 10 },
+      t("precio", "Precio", "$ 89.900"), t("precio_antes", "Precio anterior (tachado)", "$ 159.900"), t("ahorro", "Etiqueta de ahorro", "Ahorras 44%"),
+      { k: "puntos", t: "lista", etiqueta: "Beneficios", item: [t("texto", "Texto")], nuevo: () => ({ texto: "" }), titulo: (x) => x.texto || "Beneficio", agregar: "Agregar beneficio", max: 8 },
+      { k: "paquetes", t: "lista", etiqueta: "Paquetes (compra más y ahorra)", item: [t("etiqueta", "Nombre", "2 unidades"), t("precio", "Precio", "$ 149.900"), t("destacado", "Etiqueta", "Más vendido")], nuevo: () => ({ etiqueta: "1 unidad", precio: "", destacado: "" }), titulo: (x) => x.etiqueta || "Paquete", agregar: "Agregar paquete", max: 5 },
+      t("stock_texto", "Aviso de stock", "Quedan pocas unidades"), { k: "stock_pct", t: "numero", etiqueta: "Barra de stock (5 a 95)", ayuda: "Cuánto de la barra aparece llena." },
+      t("boton", "Texto del botón"), enlace(),
+      { k: "sellos", t: "lista", etiqueta: "Sellos de confianza", item: [t("icono", "Icono (emoji)", "🚚"), t("texto", "Texto")], nuevo: () => ({ icono: "✅", texto: "" }), titulo: (x) => x.texto || "Sello", agregar: "Agregar sello", max: 6 },
+    ],
+    nuevo: () => ({ titulo: "Nombre de tu producto", calificacion: "4.8", resenas: "", descripcion: "", imagenes: [{ imagen: "" }], precio: "$ 89.900", precio_antes: "", ahorro: "", puntos: [], paquetes: [], stock_texto: "", stock_pct: 30, boton: "Comprar ahora", enlace: "#pedido", sellos: [] }),
+  },
+  pasos: {
+    nombre: "Cómo funciona", descripcion: "Pasos numerados: qué hace el cliente, en orden.", icono: ListOrdered,
+    campos: [t("titulo", "Título"), { k: "items", t: "lista", etiqueta: "Pasos", item: [t("titulo", "Título"), largo("texto", "Texto")], nuevo: () => ({ titulo: "Paso", texto: "" }), titulo: (x) => x.titulo || "Paso", agregar: "Agregar paso", max: 8 }],
+    nuevo: () => ({ titulo: "Cómo funciona", items: [{ titulo: "Pides hoy", texto: "" }, { titulo: "Lo recibes", texto: "" }, { titulo: "Pagas al recibir", texto: "" }] }),
+  },
+  comparativa: {
+    nombre: "Comparativa", descripcion: "Tabla «nosotros contra otros» con ✓ y ✕.", icono: Table2,
+    campos: [
+      t("titulo", "Título"), t("etiqueta_nosotros", "Columna tuya", "Nosotros"), t("etiqueta_otros", "Columna de la competencia", "Otros"),
+      { k: "items", t: "lista", etiqueta: "Filas", item: [t("caracteristica", "Característica"), { k: "nosotros", t: "bool", etiqueta: "Lo tienes tú" }, { k: "otros", t: "bool", etiqueta: "Lo tienen otros" }], nuevo: () => ({ caracteristica: "Característica", nosotros: true, otros: false }), titulo: (x) => x.caracteristica || "Fila", agregar: "Agregar fila", max: 12 },
+    ],
+    nuevo: () => ({ titulo: "Por qué elegirnos", etiqueta_nosotros: "Nosotros", etiqueta_otros: "Otros", items: [{ caracteristica: "Pago contra entrega", nosotros: true, otros: false }] }),
+  },
+  calificaciones: {
+    nombre: "Calificaciones", descripcion: "Promedio de estrellas con barras por puntaje.", icono: Star,
+    campos: [
+      t("titulo", "Título"), t("promedio", "Promedio", "4.8"), t("total", "Total de reseñas", "1.248"),
+      { k: "barras", t: "lista", etiqueta: "Barras", item: [{ k: "estrellas", t: "numero", etiqueta: "Estrellas (1 a 5)" }, { k: "pct", t: "numero", etiqueta: "Porcentaje (0 a 100)" }], nuevo: () => ({ estrellas: 5, pct: 80 }), titulo: (x) => `${x.estrellas} estrellas · ${x.pct}%`, agregar: "Agregar barra", max: 5 },
+    ],
+    nuevo: () => ({ titulo: "Opiniones de clientes", promedio: "4.8", total: "", barras: [{ estrellas: 5, pct: 86 }, { estrellas: 4, pct: 9 }, { estrellas: 3, pct: 3 }, { estrellas: 2, pct: 1 }, { estrellas: 1, pct: 1 }] }),
+  },
+  antes_despues: {
+    nombre: "Antes y después", descripcion: "Dos fotos lado a lado para mostrar el resultado.", icono: Columns2,
+    campos: [t("titulo", "Título"), largo("texto", "Texto"), img("imagen_antes", "Foto de antes"), img("imagen_despues", "Foto de después")],
+    nuevo: () => ({ titulo: "Resultados que se ven", texto: "", imagen_antes: "", imagen_despues: "" }),
   },
   oferta: {
     nombre: "Producto y precio", descripcion: "Imagen, descripción y precio destacado.", icono: Tag,
@@ -128,7 +169,7 @@ export const BLOQUES: Record<string, DefBloque> = {
   },
 };
 
-export const ORDEN_BLOQUES = ["hero", "beneficios", "oferta", "productos", "galeria", "video", "testimonios", "cuenta", "garantia", "formulario", "faq", "texto", "aviso", "pie"];
+export const ORDEN_BLOQUES = ["hero", "producto", "beneficios", "oferta", "productos", "antes_despues", "pasos", "calificaciones", "comparativa", "galeria", "video", "testimonios", "cuenta", "garantia", "formulario", "faq", "texto", "aviso", "pie"];
 
 export const uid = () => "b" + Math.random().toString(16).slice(2, 10);
 export const nuevoBloque = (tipo: string): Bloque => ({ id: uid(), tipo, datos: BLOQUES[tipo].nuevo() });

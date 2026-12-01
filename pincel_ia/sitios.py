@@ -19,7 +19,7 @@ from .db import Invalido, NoEncontrado, ahora, conexion, nuevo_id
 from .sitio_render import BLOQUES, FUENTES, HEX, TEMA_BASE, render, slug_de
 
 MAX_CONTENIDO = 400_000
-IMAGENES_CLAVES = {"imagen", "foto", "og_imagen"}
+IMAGENES_CLAVES = {"imagen", "foto", "og_imagen", "imagen_antes", "imagen_despues"}
 
 
 def _id(prefijo: str = "b") -> str:
@@ -129,8 +129,52 @@ def _plantilla_vacia() -> dict:
     return base
 
 
+
+def _plantilla_producto() -> dict:
+    """Página de producto: galería, caja de compra con paquetes, reseñas, comparativa y pedido."""
+    base = _plantilla_landing()
+    base["ajustes"]["barra_fija"] = "Comprar ahora · Paga al recibir"
+    base["ajustes"]["descripcion"] = "Compra online con envío gratis y pago contra entrega."
+    base["bloques"] = [
+        _b("aviso", texto="🚚 Envío gratis · Paga al recibir · Garantía de 30 días"),
+        _b("producto", titulo="Nombre de tu producto", calificacion="4.8", resenas="1.248",
+           descripcion="Una frase clara de qué es y qué problema resuelve.",
+           imagenes=[{"imagen": ""}], precio="$ 89.900", precio_antes="$ 159.900", ahorro="Ahorras 44%",
+           puntos=[{"texto": "Beneficio principal en pocas palabras"}, {"texto": "Segundo beneficio importante"}, {"texto": "Tercer beneficio o garantía"}],
+           paquetes=[{"etiqueta": "1 unidad", "precio": "$ 89.900", "destacado": ""},
+                     {"etiqueta": "2 unidades", "precio": "$ 149.900", "destacado": "Más vendido"},
+                     {"etiqueta": "3 unidades", "precio": "$ 199.900", "destacado": "Mejor precio"}],
+           stock_texto="Quedan pocas unidades con este precio", stock_pct=22, boton="Comprar ahora", enlace="#pedido",
+           sellos=[{"icono": "🚚", "texto": "Envío gratis"}, {"icono": "💵", "texto": "Paga al recibir"}, {"icono": "🔄", "texto": "Garantía 30 días"}]),
+        _b("beneficios", titulo="Por qué te va a encantar", items=base["bloques"][2]["datos"]["items"]),
+        _b("antes_despues", titulo="Resultados que se ven", texto="Sube aquí fotos reales de tus clientes.", imagen_antes="", imagen_despues=""),
+        _b("pasos", titulo="Cómo se usa", items=[
+            {"titulo": "Recíbelo en casa", "texto": "Pides hoy y pagas cuando llega."},
+            {"titulo": "Úsalo según las instrucciones", "texto": "Viene con una guía fácil de seguir."},
+            {"titulo": "Disfruta los resultados", "texto": "Si no te convence, te ayudamos por WhatsApp."}]),
+        _b("calificaciones", titulo="Opiniones de clientes", promedio="4.8", total="1.248",
+           barras=[{"estrellas": 5, "pct": 86}, {"estrellas": 4, "pct": 9}, {"estrellas": 3, "pct": 3}, {"estrellas": 2, "pct": 1}, {"estrellas": 1, "pct": 1}]),
+        _b("testimonios", titulo="Lo que dicen quienes ya lo tienen", items=base["bloques"][4]["datos"]["items"]),
+        _b("comparativa", titulo="Por qué elegirnos", etiqueta_nosotros="Nosotros", etiqueta_otros="Otros", items=[
+            {"caracteristica": "Pago contra entrega", "nosotros": True, "otros": False},
+            {"caracteristica": "Envío gratis", "nosotros": True, "otros": False},
+            {"caracteristica": "Garantía de 30 días", "nosotros": True, "otros": False},
+            {"caracteristica": "Soporte por WhatsApp", "nosotros": True, "otros": True}]),
+        _b("garantia", titulo="Compra sin riesgos", texto="Si no llega en buen estado, lo cambiamos sin costo.", items=base["bloques"][5]["datos"]["items"]),
+        _b("formulario", titulo="Haz tu pedido ahora", subtitulo="Déjanos tus datos y te llamamos para confirmar.",
+           campos={"nombre": True, "telefono": True, "ciudad": True, "direccion": True, "correo": False, "notas": False},
+           ofertas=[{"etiqueta": "1 unidad", "precio": "$ 89.900"}, {"etiqueta": "2 unidades", "precio": "$ 149.900"}, {"etiqueta": "3 unidades", "precio": "$ 199.900"}],
+           boton="Confirmar mi pedido", pago="Pago contra entrega: pagas cuando recibes.", entrega=True,
+           exito="Un asesor te contactará en los próximos minutos para confirmar tu pedido."),
+        _b("faq", titulo="Preguntas frecuentes", items=base["bloques"][-2]["datos"]["items"]),
+        _b("pie", texto="© Tu marca. Todos los derechos reservados.", enlaces=[]),
+    ]
+    return base
+
+
 PLANTILLAS = {
     "landing": ("Landing de venta (contra entrega)", "Oferta, testimonios, cuenta regresiva y formulario de pedido.", _plantilla_landing),
+    "producto": ("Página de producto (premium)", "Galería, paquetes, stock, reseñas, comparativa y pedido: como las mejores tiendas.", _plantilla_producto),
     "tienda": ("Tienda con catálogo", "Catálogo de productos con pedido por WhatsApp.", _plantilla_tienda),
     "captacion": ("Captación de contactos", "Una página corta para recoger datos de clientes.", _plantilla_captacion),
     "vacia": ("En blanco", "Empieza desde cero y agrega los bloques que quieras.", _plantilla_vacia),

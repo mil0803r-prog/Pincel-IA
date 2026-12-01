@@ -423,10 +423,150 @@ def b_pie(c: Ctx, d: dict, i: int) -> str:
     )
 
 
+
+def estrellas_html(prom) -> str:
+    try:
+        v = max(0.0, min(5.0, float(str(prom).replace(",", "."))))
+    except (TypeError, ValueError):
+        v = 5.0
+    n = int(round(v))
+    return f'<span class="est" role="img" aria-label="{e(format(v, "g"))} de 5 estrellas">{"★" * n}{"☆" * (5 - n)}</span>'
+
+
+def b_producto(c: Ctx, d: dict, i: int) -> str:
+    """Página de producto: galería con miniaturas, calificación, precio, paquetes, stock y botón de compra."""
+    imgs = [x.get("imagen") for x in lista(d.get("imagenes")) if imagen_ok(x.get("imagen"))]
+    sizes = "(min-width:900px) 560px, 100vw"
+    principal = c.img(imgs[0], d.get("titulo", ""), sizes, prioridad=True, clase="pg-main") if imgs else ""
+    miniaturas = ""
+    if len(imgs) > 1:
+        botones = []
+        for k, u in enumerate(imgs):
+            info = c.resolver(u)
+            if not info.get("src"):
+                continue
+            clase_th = "pg-th on" if k == 0 else "pg-th"
+            botones.append(
+                f'<button type="button" class="{clase_th}" data-s="{e(info["src"])}" data-ss="{e(info.get("srcset", ""))}" '
+                f'aria-label="Ver foto {k + 1}">{c.img(u, "", "72px")}</button>'
+            )
+        miniaturas = '<div class="pg-ths">' + "".join(botones) + "</div>"
+    figura = '<div class="pg-fig">' + (principal or '<div class="pg-vacio"></div>') + miniaturas + "</div>"
+
+    cal = str(d.get("calificacion", "")).strip()
+    nres = str(d.get("resenas", "")).strip()
+    rating = ""
+    if cal:
+        extra = f" · {e(nres)} reseñas" if nres else ""
+        rating = f'<div class="pg-rating">{estrellas_html(cal)} <span>{e(cal)}{extra}</span></div>'
+    antes = f'<s class="antes">{e(d.get("precio_antes"))}</s>' if str(d.get("precio_antes", "")).strip() else ""
+    precio = f'<div class="precio-fila"><b class="precio">{e(d.get("precio"))}</b>{antes}</div>' if str(d.get("precio", "")).strip() else ""
+    ahorro = f'<span class="ahorro">{e(d.get("ahorro"))}</span>' if str(d.get("ahorro", "")).strip() else ""
+    puntos = "".join(f"<li>{e(p.get('texto'))}</li>" for p in lista(d.get("puntos")) if str(p.get("texto", "")).strip())
+    puntos = f'<ul class="checks">{puntos}</ul>' if puntos else ""
+    paquetes = [p for p in lista(d.get("paquetes")) if str(p.get("etiqueta", "")).strip()]
+    html_paq = ""
+    if paquetes:
+        filas = []
+        for k, p in enumerate(paquetes):
+            marca = f'<i class="tag">{e(p.get("destacado"))}</i>' if str(p.get("destacado", "")).strip() else ""
+            precio_p = "<em>" + e(p.get("precio")) + "</em>" if str(p.get("precio", "")).strip() else ""
+            marcado = " checked" if k == 0 else ""
+            filas.append(
+                '<label class="op"><input type="radio" name="paquete" value="' + e(p.get("etiqueta")) + '"' + marcado + ">"
+                "<span><b>" + e(p.get("etiqueta")) + marca + "</b>" + precio_p + "</span></label>"
+            )
+        html_paq = '<fieldset class="ofertas"><legend>Elige tu paquete</legend>' + "".join(filas) + "</fieldset>"
+    stock = ""
+    if str(d.get("stock_texto", "")).strip():
+        try:
+            pct = max(5, min(95, int(float(d.get("stock_pct", 30)))))
+        except (TypeError, ValueError):
+            pct = 30
+        stock = f'<div class="stock"><p>🔥 {e(d.get("stock_texto"))}</p><div class="stock-barra"><span style="width:{pct}%"></span></div></div>'
+    sellos = "".join(
+        f'<li><span aria-hidden="true">{e(x.get("icono"))}</span>{e(x.get("texto"))}</li>'
+        for x in lista(d.get("sellos"))
+        if str(x.get("texto", "")).strip()
+    )
+    sellos = f'<ul class="pg-sellos">{sellos}</ul>' if sellos else ""
+    boton = _boton(c, d.get("boton") or "Comprar ahora", d.get("enlace"), "grande")
+    desc = texto_html(d.get("descripcion"))
+    info = (
+        f'<div class="pg-info">{rating}<h1 class="pg-t">{e(d.get("titulo"))}</h1>{precio}{ahorro}'
+        f'{desc}{puntos}{html_paq}{stock}<div class="acciones">{boton}</div>{sellos}</div>'
+    )
+    return f'<section class="pg"><div class="c pg-grid">{figura}{info}</div></section>'
+
+
+def b_pasos(c: Ctx, d: dict, i: int) -> str:
+    items = "".join(
+        f'<li><span class="n">{k}</span><div><h3>{e(x.get("titulo"))}</h3><p>{e(x.get("texto"))}</p></div></li>'
+        for k, x in enumerate((x for x in lista(d.get("items")) if str(x.get("titulo", "")).strip()), 1)
+    )
+    if not items:
+        return ""
+    return f'<section><div class="c estrecho"><h2 class="tc">{e(d.get("titulo"))}</h2><ol class="pasos">{items}</ol></div></section>'
+
+
+def _celda(valor: bool, nuestra: bool) -> str:
+    clase = ' class="yo"' if nuestra else ""
+    if valor:
+        return f'<td{clase}><span class="si" aria-label="Sí">✓</span></td>'
+    return f'<td{clase}><span class="no" aria-label="No">✕</span></td>'
+
+
+def b_comparativa(c: Ctx, d: dict, i: int) -> str:
+    filas = []
+    for x in lista(d.get("items")):
+        if not str(x.get("caracteristica", "")).strip():
+            continue
+        filas.append(
+            f'<tr><th scope="row">{e(x.get("caracteristica"))}</th>'
+            f'{_celda(x.get("nosotros", True) is not False, True)}{_celda(x.get("otros") is True, False)}</tr>'
+        )
+    if not filas:
+        return ""
+    return (
+        f'<section><div class="c estrecho"><h2 class="tc">{e(d.get("titulo"))}</h2><div class="tabla"><table class="comp">'
+        f'<thead><tr><th></th><th class="yo">{e(d.get("etiqueta_nosotros") or "Nosotros")}</th><th>{e(d.get("etiqueta_otros") or "Otros")}</th></tr></thead>'
+        f'<tbody>{"".join(filas)}</tbody></table></div></div></section>'
+    )
+
+
+def b_calificaciones(c: Ctx, d: dict, i: int) -> str:
+    barras = []
+    for x in lista(d.get("barras")):
+        try:
+            est, pct = int(x.get("estrellas")), max(0, min(100, int(float(x.get("pct", 0)))))
+        except (TypeError, ValueError):
+            continue
+        barras.append(f'<div class="barra"><span>{est} ★</span><i><b style="width:{pct}%"></b></i><span>{pct}%</span></div>')
+    prom = e(d.get("promedio") or "4.8")
+    total = f'<span>{e(d.get("total"))} reseñas</span>' if str(d.get("total", "")).strip() else ""
+    titulo = f'<h2 class="tc">{e(d.get("titulo"))}</h2>' if str(d.get("titulo", "")).strip() else ""
+    return (
+        f'<section><div class="c estrecho">{titulo}<div class="cal"><div class="cal-num"><b>{prom}</b>{estrellas_html(d.get("promedio") or 4.8)}{total}</div>'
+        f'<div class="cal-barras">{"".join(barras)}</div></div></div></section>'
+    )
+
+
+def b_antes_despues(c: Ctx, d: dict, i: int) -> str:
+    a = c.img(d.get("imagen_antes"), "Antes", "(min-width:700px) 380px, 50vw")
+    p = c.img(d.get("imagen_despues"), "Después", "(min-width:700px) 380px, 50vw")
+    if not a and not p:
+        return ""
+    texto = f'<div class="tc sub">{texto_html(d.get("texto"))}</div>' if str(d.get("texto", "")).strip() else ""
+    return (
+        f'<section><div class="c estrecho"><h2 class="tc">{e(d.get("titulo"))}</h2>{texto}'
+        f'<div class="ad"><figure><figcaption>Antes</figcaption>{a}</figure><figure><figcaption class="des">Después</figcaption>{p}</figure></div></div></section>'
+    )
+
 BLOQUES: dict[str, Callable[[Ctx, dict, int], str]] = {
     "aviso": b_aviso, "hero": b_hero, "beneficios": b_beneficios, "oferta": b_oferta, "galeria": b_galeria,
     "testimonios": b_testimonios, "faq": b_faq, "cuenta": b_cuenta, "garantia": b_garantia,
-    "formulario": b_formulario, "productos": b_productos, "texto": b_texto, "video": b_video, "pie": b_pie,
+    "formulario": b_formulario, "productos": b_productos,
+    "producto": b_producto, "pasos": b_pasos, "comparativa": b_comparativa, "calificaciones": b_calificaciones, "antes_despues": b_antes_despues, "texto": b_texto, "video": b_video, "pie": b_pie,
 }
 
 
@@ -565,6 +705,50 @@ input:focus,textarea:focus{border-color:var(--color)}
 .video{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:var(--radio);background:#000 center/cover;position:relative;cursor:pointer}
 .play{position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:1.8rem;display:grid;place-items:center}
 iframe.video{display:block}
+.pg{padding-top:clamp(20px,4vw,48px)}
+.pg-grid{display:grid;gap:clamp(20px,4vw,52px);align-items:start}
+@media(min-width:900px){.pg-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}.pg-fig{position:sticky;top:20px}}
+.pg-main{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:calc(var(--radio) + 6px);background:var(--sup)}
+.pg-vacio{aspect-ratio:1/1;border-radius:calc(var(--radio) + 6px);background:linear-gradient(135deg,var(--sup),var(--borde))}
+.pg-ths{display:flex;gap:10px;margin-top:12px;overflow-x:auto;padding-bottom:4px}
+.pg-th{flex:0 0 72px;width:72px;height:72px;padding:0;border:2px solid var(--borde);border-radius:var(--radio);overflow:hidden;background:none;cursor:pointer}
+.pg-th.on{border-color:var(--color)}
+.pg-th img{width:100%;height:100%;object-fit:cover}
+.pg-rating{display:flex;align-items:center;gap:10px;margin-bottom:.6em;color:var(--suave);font-size:.92rem}
+.pg-t{font-size:clamp(1.7rem,4.5vw,2.5rem);margin-bottom:.3em}
+.tag{font-style:normal;font-size:.7rem;font-weight:800;background:var(--acento);color:var(--sobre-acento);padding:.15em .6em;border-radius:999px;margin-left:.6em;vertical-align:middle}
+.stock{margin-top:1.2em}.stock p{margin:0 0 .4em;font-weight:700;font-size:.92rem}
+.stock-barra{height:9px;border-radius:99px;background:var(--borde);overflow:hidden}
+.stock-barra span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f59e0b,#dc2626)}
+.pg-sellos{list-style:none;padding:0;margin:1.2em 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;font-size:.86rem;color:var(--suave)}
+.pg-sellos li{display:flex;gap:.5em;align-items:center}
+.pasos{list-style:none;padding:0;margin:2rem 0 0;display:grid;gap:22px;counter-reset:p}
+.pasos li{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start}
+.pasos .n{width:44px;height:44px;border-radius:50%;background:var(--color);color:var(--sobre);font-weight:800;display:grid;place-items:center;font-size:1.1rem}
+.pasos h3{margin:.15em 0 .2em}.pasos p{margin:0;color:var(--suave)}
+.tabla{overflow-x:auto;margin-top:1.6rem;border:1px solid var(--borde);border-radius:calc(var(--radio) + 2px);background:var(--fondo)}
+.comp{width:100%;border-collapse:collapse}
+.comp th,.comp td{padding:14px 10px;text-align:center;border-bottom:1px solid var(--borde);overflow-wrap:anywhere}
+.comp thead th{font-size:.85rem}
+@media(min-width:640px){.comp th,.comp td{padding:14px 16px}}
+.comp tbody th{text-align:left;font-weight:600}
+.comp tr:last-child>*{border-bottom:0}
+.comp .yo{background:color-mix(in srgb,var(--color) 9%,transparent);font-weight:800}
+.si{color:#059669;font-size:1.2rem;font-weight:900}.no{color:#dc2626;font-size:1.1rem}
+.cal{display:grid;gap:24px;align-items:center;margin-top:1.6rem}
+@media(min-width:640px){.cal{grid-template-columns:auto 1fr}}
+.cal-num{display:grid;gap:4px;justify-items:center;text-align:center}
+.cal-num b{font-size:3.6rem;line-height:1;font-weight:900;letter-spacing:-.04em}
+.cal-num span:last-child{color:var(--suave);font-size:.9rem}
+.cal-barras{display:grid;gap:8px}
+.barra{display:grid;grid-template-columns:36px 1fr 40px;gap:10px;align-items:center;font-size:.85rem;color:var(--suave)}
+.barra i{height:9px;border-radius:99px;background:var(--borde);overflow:hidden;display:block}
+.barra b{display:block;height:100%;background:#f59e0b;border-radius:99px}
+.ad{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:1.6rem}
+.ad figure{margin:0;position:relative}
+.ad img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:var(--radio)}
+.ad figcaption{position:absolute;top:10px;left:10px;z-index:1;background:rgba(0,0,0,.65);color:#fff;font-size:.75rem;font-weight:800;padding:.25em .7em;border-radius:999px}
+.ad figcaption.des{background:var(--color);color:var(--sobre)}
 .cart-fab{position:fixed;left:16px;bottom:84px;z-index:41;width:56px;height:56px;border-radius:50%;border:0;background:var(--color);color:var(--sobre);font-size:1.5rem;cursor:pointer;box-shadow:0 10px 26px -6px rgba(0,0,0,.45)}
 .cart-fab span{position:absolute;top:-2px;right:-2px;min-width:22px;height:22px;border-radius:999px;background:var(--acento);color:var(--sobre-acento);font-size:.75rem;font-weight:800;display:grid;place-items:center;padding:0 5px}
 @media(min-width:900px){.cart-fab{bottom:24px}}
@@ -639,6 +823,8 @@ if(cartF){
   cartF.elements.total.value=din(s);return items.length>0};
  window.__cartVaciar=function(){items=[];guardar();pintar()};
  pintar()}
+$$('.pg-th').forEach(function(b){b.addEventListener('click',function(){var m=$('.pg-main');if(!m)return;m.src=b.getAttribute('data-s');var s=b.getAttribute('data-ss');if(s)m.srcset=s;else m.removeAttribute('srcset');$$('.pg-th').forEach(function(x){x.classList.toggle('on',x===b)})})});
+$$('input[name=paquete]').forEach(function(r){r.addEventListener('change',function(){$$('form[data-f] input[name=oferta]').forEach(function(o){if(o.value===r.value)o.checked=true})})});
 var fijo=$('.fijo');
 if(fijo){var ped=$('#pedido'),hero=$('.hero')||d.body;
  if('IntersectionObserver' in window){new IntersectionObserver(function(es){var v=es[0];fijo.classList.toggle('ver',!v.isIntersecting&&v.boundingClientRect.top<0)},{threshold:0}).observe(hero)}

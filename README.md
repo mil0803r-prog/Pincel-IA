@@ -78,7 +78,7 @@ Los avisos salen como mensaje emergente, en la **campanita** (arriba a la izquie
 
 Menú **Sitios y tiendas**: crea landings y tiendas propias con editor de bloques y vista previa en vivo (clic en la vista para editar el bloque).
 
-- **Plantillas:** landing de venta contra entrega, tienda con catálogo, captación de contactos y en blanco.
+- **Plantillas:** landing de venta contra entrega, **página de producto premium** (galería con miniaturas, paquetes «compra más y ahorra», barra de stock, calificaciones, antes y después, comparativa y pasos), tienda con catálogo, captación de contactos y en blanco.
 - **Bloques:** aviso, portada, beneficios, producto y precio, catálogo, galería, video (carga al tocar), testimonios, cuenta regresiva, garantía, formulario de pedido, preguntas frecuentes, texto y pie.
 - **Rapidez:** cada sitio es un solo HTML con el CSS dentro, sin frameworks ni fuentes externas; imágenes en WebP con varios tamaños, pixeles de Meta/TikTok/GA4 que cargan al final.
 - **Seguridad:** todo texto se escapa, los enlaces se validan y no hay bloque de HTML libre.
