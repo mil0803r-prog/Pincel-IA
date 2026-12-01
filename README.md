@@ -88,6 +88,26 @@ Menú **Sitios y tiendas**: crea landings y tiendas propias con editor de bloque
 - **Desde Claude y ChatGPT:** herramientas `crear_sitio`, `listar_sitios`, `obtener_sitio`, `actualizar_bloque` y `actualizar_sitio` para que escriban el contenido por ti (al agregarlas, actualiza el complemento en ChatGPT como se explica más abajo).
 - **Vista pública opcional** en Pincel: `/s/<nombre>`.
 
+### Constructor propio (sin Shopify): estructura y fases
+
+Todo lo nuevo del constructor es independiente del código anterior de Shopify, que no se toca.
+
+**Estructura prevista**
+- `tienda/`: reservada; las páginas hoy las sirve la API.
+- `admin/`: reservada; el panel hoy vive en la API, en `/admin`.
+- `api/`: backend en Cloudflare Workers + KV/D1.
+- `docs/`: decisiones y notas.
+
+**Fases** (estado según tu hoja de ruta, y cuánto cubre este repositorio)
+
+| # | Fase | Tu estado | En este repositorio |
+|---|---|---|---|
+| 1 | Base y landings con formulario contra entrega | Hecho | Hecho: editor de bloques, formulario y envíos |
+| 2 | Catálogo y carrito | Hecho | Hecho: bloque de catálogo y carrito (Ajustes → Tienda) |
+| 3 | Checkout y pedidos contra entrega | Hecho; falta pago anticipado | Contra entrega hecho; pago anticipado pendiente |
+| 4 | Panel de administración | Hecho | Hecho: pestañas Diseño, Ajustes, Publicar y Envíos |
+| 5 | Despliegue en Cloudflare desde GitHub Actions | Listo, pendiente de secretos | Paquete `wrangler` listo; el flujo de GitHub Actions no está aquí |
+
 Código: `pincel_ia/sitio_render.py` (HTML), `sitios.py` (datos), `sitio_publicar.py` (paquete), `cloudflare/worker.js`, `api_sitios.py`; interfaz en `src/pages/Sitio*.tsx` y `src/sitios/`.
 
 ## Editor de video
