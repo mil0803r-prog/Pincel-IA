@@ -18,6 +18,8 @@ import Mercado from "./pages/Mercado";
 import Habilidades from "./pages/Habilidades";
 import Videos from "./pages/Videos";
 import Editor from "./pages/Editor";
+import Sitios from "./pages/Sitios";
+import SitioEditor from "./pages/Sitio";
 
 export default function App() {
   const [sesion, setSesion] = useState<boolean | null>(null);
@@ -50,6 +52,7 @@ export default function App() {
         <Router>
           <Routes>
             <Route path="video/:id" element={<Editor />} />
+            <Route path="sitios/:id" element={<SitioEditor />} />
             <Route element={<Layout onSalir={cerrar} />}>
               <Route index element={<Inicio />} />
               <Route path="campanas" element={<Campanas />} />
@@ -61,6 +64,7 @@ export default function App() {
               <Route path="mercado" element={<Mercado />} />
               <Route path="habilidades" element={<Habilidades />} />
               <Route path="video" element={<Videos />} />
+              <Route path="sitios" element={<Sitios />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

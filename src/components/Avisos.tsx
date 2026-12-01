@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   FolderPlus,
   ImagePlus,
+  Inbox,
   ListPlus,
   Plug,
   Sparkles,
@@ -108,6 +109,7 @@ export function Campanita({ noLeidas, abierto, onClick, className = "icon-btn" }
 /* ---------------- panel ---------------- */
 const ICONOS: Record<string, { icono: LucideIcon; clase: string }> = {
   conectado: { icono: Plug, clase: "ok" },
+  lead: { icono: Inbox, clase: "ok" },
   edicion: { icono: ImagePlus, clase: "gpt" },
   auditoria: { icono: ClipboardCheck, clase: "claude" },
   landing_lista: { icono: CheckCircle2, clase: "ok" },

@@ -302,3 +302,7 @@ rutas = [
 from . import api_landing  # noqa: E402  (las rutas de la sección Landing)
 
 rutas += api_landing.rutas
+
+from . import api_sitios  # noqa: E402  (constructor de sitios: panel, páginas públicas y formularios)
+
+rutas += api_sitios.rutas

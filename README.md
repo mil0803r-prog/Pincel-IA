@@ -74,6 +74,20 @@ Pincel IA te avisa solo, sin que tengas que recargar, cuando algo pasa:
 
 Los avisos salen como mensaje emergente, en la **campanita** (arriba a la izquierda, con el número de sin leer), en el título de la pestaña y, si lo activas en el panel, como **aviso del navegador** aunque estés en otra pestaña. En **Conexiones** ves cuándo fue la última actividad de ChatGPT y de Claude, lo que confirma que el conector funciona.
 
+## Sitios y tiendas (constructor + Cloudflare)
+
+Menú **Sitios y tiendas**: crea landings y tiendas propias con editor de bloques y vista previa en vivo (clic en la vista para editar el bloque).
+
+- **Plantillas:** landing de venta contra entrega, tienda con catálogo, captación de contactos y en blanco.
+- **Bloques:** aviso, portada, beneficios, producto y precio, catálogo, galería, video (carga al tocar), testimonios, cuenta regresiva, garantía, formulario de pedido, preguntas frecuentes, texto y pie.
+- **Rapidez:** cada sitio es un solo HTML con el CSS dentro, sin frameworks ni fuentes externas; imágenes en WebP con varios tamaños, pixeles de Meta/TikTok/GA4 que cargan al final.
+- **Seguridad:** todo texto se escapa, los enlaces se validan y no hay bloque de HTML libre.
+- **Formularios:** llegan a la pestaña **Envíos** (con aviso en la campanita, WhatsApp directo y CSV).
+- **Cloudflare:** pestaña **Publicar** → descarga un proyecto listo para `npx wrangler deploy` (archivos estáticos desde el borde + Worker en `/api/f` con Turnstile, D1, límite por visitante y reenvío firmado con HMAC al panel, con reintento cada 15 min). El `LEEME.md` del paquete trae los pasos.
+- **Vista pública opcional** en Pincel: `/s/<nombre>`.
+
+Código: `pincel_ia/sitio_render.py` (HTML), `sitios.py` (datos), `sitio_publicar.py` (paquete), `cloudflare/worker.js`, `api_sitios.py`; interfaz en `src/pages/Sitio*.tsx` y `src/sitios/`.
+
 ## Editor de video
 
 Menú **Video**: un editor por línea de tiempo, al estilo CapCut, que funciona dentro de tu navegador. No sube nada al servidor, así que también funciona en Vercel sin límites de tamaño.

@@ -97,6 +97,23 @@ export type Resumen = {
   ultimas: Imagen[];
 };
 
+
+// ---- constructor de sitios
+export type Bloque = { id: string; tipo: string; datos: Record<string, any> };
+export type TemaSitio = { color: string; acento: string; modo: "claro" | "oscuro"; fuente: string; radio: number };
+export type ContenidoSitio = { tema: TemaSitio; ajustes: Record<string, any>; bloques: Bloque[] };
+export type SitioResumen = {
+  id: string; nombre: string; slug: string; plantilla: string; publicado: boolean; creado: string; actualizado: string;
+  url_publica: string; portada: string | null; envios: number; envios_nuevos: number;
+};
+export type Sitio = Omit<SitioResumen, "portada" | "envios"> & { contenido: ContenidoSitio; secreto: string; webhook: string; envios_nuevos: number };
+export type PlantillaSitio = { id: string; nombre: string; descripcion: string };
+export type EnvioSitio = { id: string; creado: string; datos: Record<string, string>; pais: string; ciudad_ip: string; origen: string; leido: boolean };
+export type MedioSitio = { id: string; url: string; miniatura: string; ancho: number; alto: number };
+export type PlanPaquete = {
+  slug: string; textos: Record<string, string>; imagenes: { ruta: string; origen: string; ancho: number }[]; avisos: string[]; bytes_html: number;
+};
+
 export class ApiError extends Error {
   status: number;
   constructor(msg: string, status: number) {
@@ -191,6 +208,28 @@ const apiReal = {
   },
   quitarFinal: (id: string, n: number) => pedir<Landing>(`/api/landings/${id}/imagenes/${n}/final`, { method: "DELETE" }),
   paquete: (id: string) => pedir<Paquete>(`/api/landings/${id}/paquete`),
+
+  // ---- constructor de sitios
+  sitios: () => pedir<SitioResumen[]>("/api/sitios"),
+  plantillasSitio: () => pedir<PlantillaSitio[]>("/api/sitios/plantillas"),
+  crearSitio: (nombre: string, plantilla: string) => pedir<Sitio>("/api/sitios", { method: "POST", body: json({ nombre, plantilla }) }),
+  sitio: (id: string) => pedir<Sitio>(`/api/sitios/${id}`),
+  guardarSitio: (id: string, cambios: Partial<{ nombre: string; slug: string; publicado: boolean; contenido: ContenidoSitio }>) =>
+    pedir<Sitio>(`/api/sitios/${id}`, { method: "PATCH", body: json(cambios) }),
+  eliminarSitio: (id: string) => pedir(`/api/sitios/${id}`, { method: "DELETE" }),
+  duplicarSitio: (id: string) => pedir<Sitio>(`/api/sitios/${id}/duplicar`, { method: "POST" }),
+  vistaSitio: (contenido: ContenidoSitio, nombre: string) => pedir<{ html: string }>("/api/sitios/vista", { method: "POST", body: json({ contenido, nombre }) }),
+  mediosSitio: (id: string) => pedir<MedioSitio[]>(`/api/sitios/${id}/medios`),
+  subirMedioSitio: async (id: string, archivo: File) => {
+    const fd = new FormData();
+    fd.append("archivo", await ajustar(archivo));
+    return pedir<MedioSitio>(`/api/sitios/${id}/medios`, { method: "POST", body: fd });
+  },
+  quitarMedioSitio: (id: string, mid: string) => pedir(`/api/sitios/${id}/medios/${mid}`, { method: "DELETE" }),
+  enviosSitio: (id: string) => pedir<{ total: number; items: EnvioSitio[] }>(`/api/sitios/${id}/envios`),
+  leerEnviosSitio: (id: string) => pedir(`/api/sitios/${id}/envios/leer`, { method: "POST" }),
+  quitarEnvioSitio: (id: string, eid: string) => pedir(`/api/sitios/${id}/envios/${eid}`, { method: "DELETE" }),
+  paqueteSitio: (id: string) => pedir<PlanPaquete>(`/api/sitios/${id}/paquete`),
 
   imagenes: (campana?: string, desde = 0, limite = 60) => {
     const q = new URLSearchParams({ desde: String(desde), limite: String(limite) });

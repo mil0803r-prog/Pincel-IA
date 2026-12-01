@@ -16,6 +16,10 @@
       "destination": "/api/index"
     },
     {
+      "source": "/s/:path*",
+      "destination": "/api/index"
+    },
+    {
       "source": "/:token/mcp/",
       "destination": "/api/index"
     },
@@ -24,7 +28,7 @@
       "destination": "/api/index"
     },
     {
-      "source": "/((?!api/|i/).*)",
+      "source": "/((?!api/|i/|s/).*)",
       "destination": "/index.html"
     }
   ]

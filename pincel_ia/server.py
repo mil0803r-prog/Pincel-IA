@@ -25,7 +25,7 @@ SIN_FRONTEND = """<!doctype html><meta charset=utf-8><title>Pincel IA</title>
 async def spa(request: Request) -> Response:
     """Sirve la interfaz (React) para cualquier ruta que no sea API, imágenes o conector."""
     ruta = request.url.path
-    if ruta.startswith(("/api/", "/i/")):
+    if ruta.startswith(("/api/", "/i/", "/s/")):
         return JSONResponse({"error": "No encontrado."}, status_code=404)
     # archivos sueltos de la raíz del build (favicon, manifest...)
     nombre = ruta.lstrip("/")

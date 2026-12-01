@@ -123,6 +123,40 @@ CREATE TABLE IF NOT EXISTS contactos (
     nombre  TEXT NOT NULL DEFAULT '',
     ultimo  TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS sitios (
+    id          TEXT PRIMARY KEY,
+    nombre      TEXT NOT NULL,
+    slug        TEXT NOT NULL UNIQUE,
+    plantilla   TEXT NOT NULL DEFAULT 'landing',
+    contenido   TEXT NOT NULL,
+    secreto     TEXT NOT NULL,
+    publicado   INTEGER NOT NULL DEFAULT 0,
+    creado      TEXT NOT NULL,
+    actualizado TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sitio_envios (
+    id        TEXT PRIMARY KEY,
+    sitio_id  TEXT NOT NULL REFERENCES sitios(id) ON DELETE CASCADE,
+    creado    TEXT NOT NULL,
+    datos     TEXT NOT NULL,
+    pais      TEXT NOT NULL DEFAULT '',
+    ciudad_ip TEXT NOT NULL DEFAULT '',
+    origen    TEXT NOT NULL DEFAULT 'pincel',
+    ip_hash   TEXT NOT NULL DEFAULT '',
+    leido     INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_sitio_envios ON sitio_envios(sitio_id, creado);
+CREATE TABLE IF NOT EXISTS sitio_medios (
+    id        TEXT PRIMARY KEY,
+    sitio_id  TEXT NOT NULL REFERENCES sitios(id) ON DELETE CASCADE,
+    archivo   TEXT NOT NULL,
+    miniatura TEXT NOT NULL,
+    ancho     INTEGER NOT NULL,
+    alto      INTEGER NOT NULL,
+    bytes     INTEGER NOT NULL,
+    creado    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sitio_medios ON sitio_medios(sitio_id, creado);
 CREATE INDEX IF NOT EXISTS idx_referencias_campana ON referencias(campana_id);
 CREATE INDEX IF NOT EXISTS idx_imagenes_campana ON imagenes(campana_id);
 CREATE INDEX IF NOT EXISTS idx_imagenes_creado ON imagenes(creado);
@@ -553,6 +587,7 @@ def _titulo_aviso(tipo: str, origen: str, cantidad: int) -> str:
         "auditoria": f"{quien} registró la revisión de una landing",
         "landing_lista": "Landing lista para entregar",
         "landing_error": f"{quien} envió una edición con otra medida",
+        "lead": "Nuevo contacto en un sitio" if cantidad == 1 else f"{cantidad} contactos nuevos en un sitio",
         "completa": "Campaña completa",
         "error": f"{quien} no pudo enviar una imagen",
     }.get(tipo, "Novedad")

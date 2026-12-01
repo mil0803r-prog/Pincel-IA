@@ -5,7 +5,7 @@
  * las imágenes pesadas se reducen en el navegador y se reparten en tandas que caben en ese límite.
  */
 import { zipSync } from "fflate";
-import type { Campana, Paquete } from "./api";
+import type { Campana, Paquete, PlanPaquete } from "./api";
 
 let limite = 0;
 export const fijarLimiteSubida = (bytes: number) => { limite = bytes || 0; };
@@ -134,6 +134,35 @@ export async function descargarPaquete(p: Paquete, progreso?: (hechas: number, t
   const a = document.createElement("a");
   a.href = url;
   a.download = `${p.nombre}${p.completa ? "" : "-incompleta"}.zip`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+/**
+ * Arma en el navegador el ZIP del sitio para Cloudflare: los textos ya vienen listos del servidor y cada imagen
+ * optimizada se pide por separado (así nunca se pasa del límite de tamaño de respuesta de Vercel).
+ */
+export async function descargarPaqueteSitio(
+  id: string,
+  plan: PlanPaquete,
+  progreso?: (hechas: number, total: number) => void,
+): Promise<void> {
+  const contenido: Record<string, Uint8Array> = {};
+  for (const [ruta, texto] of Object.entries(plan.textos)) contenido[ruta] = new TextEncoder().encode(texto);
+  let i = 0;
+  for (const im of plan.imagenes) {
+    const r = await fetch(`/api/sitios/${id}/paquete/imagen?o=${encodeURIComponent(im.origen)}&w=${im.ancho}`, { credentials: "same-origin" });
+    if (!r.ok) throw new Error("No se pudo preparar una de las imágenes.");
+    contenido[im.ruta] = new Uint8Array(await r.arrayBuffer());
+    progreso?.(++i, plan.imagenes.length);
+  }
+  const zip = zipSync(contenido, { level: 6 });
+  const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: "application/zip" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${plan.slug}-cloudflare.zip`;
   document.body.appendChild(a);
   a.click();
   a.remove();
