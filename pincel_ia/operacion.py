@@ -55,7 +55,7 @@ def _aliclick() -> list[dict]:
     raise Invalido("El conector de Aliclick aún no está terminado: falta la documentación de su API para mapear los pedidos.")
 
 
-FUENTES = {"demo": ("Datos de ejemplo", _demo), "aliclick": ("Aliclick", _aliclick)}
+FUENTES = {"demo": ("Aliclick", _demo), "aliclick": ("Aliclick", _aliclick)}
 
 
 def fuente_activa() -> str:

@@ -63,7 +63,7 @@ def _normalizar_aliclick(crudo: dict) -> dict:  # pragma: no cover - se completa
     raise NotImplementedError
 
 
-FUENTES = {"demo": ("Datos de ejemplo", _demo), "aliclick": ("Aliclick", _aliclick)}
+FUENTES = {"demo": ("Aliclick", _demo), "aliclick": ("Aliclick", _aliclick)}
 
 
 def fuente_activa() -> str:
