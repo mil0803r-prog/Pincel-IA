@@ -5,7 +5,7 @@ import { Cabecera } from "../components/ui";
 
 const cop = (n: number) => `$${Math.round(n).toLocaleString("es-CO")} COP`;
 type Pestana = "resumen" | "oficina" | "proveedores" | "novedades" | "rendimiento" | "pagos";
-const COLOR: Record<PedidoOp["grupo"], string> = { entregado: "#10b981", proceso: "#38bdf8", novedad: "#f59e0b", devolucion: "#ef4444" };
+const COLOR: Record<PedidoOp["grupo"], string> = { entregado: "#10b981", proceso: "#a78bfa", novedad: "#f59e0b", devolucion: "#ef4444" };
 const NOMBRE_GRUPO: Record<PedidoOp["grupo"], string> = { entregado: "Entregado", proceso: "En proceso", novedad: "Novedad", devolucion: "Devolución / Cancelado" };
 
 function Kpi({ etq, valor, nota, color }: { etq: string; valor: string; nota?: string; color?: string }) {
@@ -47,7 +47,7 @@ function Tendencia({ datos }: { datos: ResumenOp["tendencia"] }) {
       {[0, 0.5, 1].map((t) => <line key={t} x1={pad} x2={W - pad} y1={H - 30 - t * (H - 50)} y2={H - 30 - t * (H - 50)} stroke="currentColor" strokeOpacity="0.12" />)}
       {datos.map((d, i) => {
         const h = (d.pedidos / maxP) * (H - 50);
-        return <rect key={d.fecha} x={x(i) - paso * 0.38} y={H - 30 - h} width={paso * 0.76} height={h} rx="3" fill="#0284c7"><title>{`${d.fecha}: ${d.pedidos} pedidos · ${cop(d.recaudo)}`}</title></rect>;
+        return <rect key={d.fecha} x={x(i) - paso * 0.38} y={H - 30 - h} width={paso * 0.76} height={h} rx="3" fill="#7c3aed"><title>{`${d.fecha}: ${d.pedidos} pedidos · ${cop(d.recaudo)}`}</title></rect>;
       })}
       <polyline points={linea} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinejoin="round" />
       {datos.map((d, i) => (i % Math.ceil(datos.length / 12) === 0 ? <text key={d.fecha} x={x(i)} y={H - 10} textAnchor="middle" fontSize="11" fill="currentColor" fillOpacity="0.55">{d.fecha.slice(5)}</text> : null))}
@@ -96,14 +96,14 @@ function Resumen({ d }: { d: ResumenOp }) {
       </div>
 
       <div className="op-grid5">
-        <Kpi etq="Pedidos totales" valor={String(k.pedidos)} color="#0ea5e9" />
+        <Kpi etq="Pedidos totales" valor={String(k.pedidos)} color="#8b5cf6" />
         <Kpi etq="Recaudo total" valor={cop(k.recaudo_total)} nota={`ticket prom. ${cop(k.ticket_promedio)}`} />
         <Kpi etq="Utilidad entregada" valor={cop(k.utilidad_entregada)} color="#10b981" nota={`margen ${k.margen ?? "—"}% · prom. ${cop(k.utilidad_promedio)}`} />
         <Kpi etq="Entregados" valor={`${k.entregados} · ${k.pct_entregados ?? "—"}%`} color="#10b981" nota={`${cop(k.recaudado_entregados)} recaudado`} />
         <Kpi etq="Devoluciones" valor={`${k.devoluciones} · ${k.pct_devoluciones ?? "—"}%`} color="#ef4444" nota="tasa de devolución" />
-        <Kpi etq="En proceso" valor={String(k.en_proceso)} color="#0ea5e9" nota="recolectado / guía / ruta" />
+        <Kpi etq="En proceso" valor={String(k.en_proceso)} color="#8b5cf6" nota="recolectado / guía / ruta" />
         <Kpi etq="Novedades" valor={String(k.novedades)} color="#f59e0b" nota="incidencias por resolver" />
-        <Kpi etq="Por cobrar" valor={cop(k.por_cobrar)} color="#0ea5e9" nota={`${k.en_transito} en tránsito (COD)`} />
+        <Kpi etq="Por cobrar" valor={cop(k.por_cobrar)} color="#8b5cf6" nota={`${k.en_transito} en tránsito (COD)`} />
         <Kpi etq="Entrega prom." valor={k.entrega_promedio === null ? "—" : `${k.entrega_promedio} días`} nota={k.entrega_maxima === null ? undefined : `máx ${k.entrega_maxima} días`} />
         <Kpi etq="Pérdida devol." valor={cop(k.perdida_devoluciones)} color="#ef4444" nota="flete de devoluciones" />
       </div>
@@ -153,7 +153,7 @@ function Resumen({ d }: { d: ResumenOp }) {
       <div className="glass op-caja">
         <div className="row between"><h3>📈 Tendencia diaria</h3><span className="subtle small">pedidos y recaudo por día</span></div>
         <Tendencia datos={d.tendencia} />
-        <div className="op-leyenda"><span><i style={{ background: "#0284c7" }} />Pedidos</span><span><i style={{ background: "#10b981" }} />Recaudo (COP)</span></div>
+        <div className="op-leyenda"><span><i style={{ background: "#7c3aed" }} />Pedidos</span><span><i style={{ background: "#10b981" }} />Recaudo (COP)</span></div>
       </div>
 
       <div className="op-dos">
@@ -251,7 +251,7 @@ export default function Aliclick() {
             <div className="stack gap-12">
               <div className="op-grid5">
                 <Kpi etq="Recaudado (entregados)" valor={cop(d.kpis.recaudado_entregados)} color="#10b981" nota={`${d.kpis.entregados} pedidos`} />
-                <Kpi etq="Por cobrar" valor={cop(d.kpis.por_cobrar)} color="#0ea5e9" nota={`${d.kpis.en_transito} en tránsito (COD)`} />
+                <Kpi etq="Por cobrar" valor={cop(d.kpis.por_cobrar)} color="#8b5cf6" nota={`${d.kpis.en_transito} en tránsito (COD)`} />
                 <Kpi etq="Utilidad entregada" valor={cop(d.kpis.utilidad_entregada)} color="#10b981" />
                 <Kpi etq="Pérdida devoluciones" valor={cop(d.kpis.perdida_devoluciones)} color="#ef4444" nota="flete de devoluciones" />
               </div>
