@@ -166,6 +166,10 @@ CREATE TABLE IF NOT EXISTS sitio_cf (
     ultimo_error     TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_sitio_medios ON sitio_medios(sitio_id, creado);
+CREATE TABLE IF NOT EXISTS ajustes (
+    clave TEXT PRIMARY KEY,
+    valor TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_referencias_campana ON referencias(campana_id);
 CREATE INDEX IF NOT EXISTS idx_imagenes_campana ON imagenes(campana_id);
 CREATE INDEX IF NOT EXISTS idx_imagenes_creado ON imagenes(creado);

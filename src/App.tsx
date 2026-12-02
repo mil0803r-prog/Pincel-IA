@@ -19,6 +19,8 @@ import Habilidades from "./pages/Habilidades";
 import Videos from "./pages/Videos";
 import Editor from "./pages/Editor";
 import Sitios from "./pages/Sitios";
+import Utilidad from "./pages/Utilidad";
+import Aliclick from "./pages/Aliclick";
 import SitioEditor from "./pages/Sitio";
 
 export default function App() {
@@ -65,6 +67,8 @@ export default function App() {
               <Route path="habilidades" element={<Habilidades />} />
               <Route path="video" element={<Videos />} />
               <Route path="sitios" element={<Sitios />} />
+              <Route path="utilidad" element={<Utilidad />} />
+              <Route path="aliclick" element={<Aliclick />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>

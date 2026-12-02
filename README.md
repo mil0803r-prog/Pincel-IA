@@ -112,6 +112,14 @@ Todo lo nuevo del constructor es independiente del código anterior de Shopify, 
 
 Código: `pincel_ia/sitio_render.py` (HTML), `sitios.py` (datos), `sitio_publicar.py` (paquete), `cloudflare/worker.js`, `api_sitios.py`; interfaz en `src/pages/Sitio*.tsx` y `src/sitios/`.
 
+## Utilidad y Admin Aliclick (menú Negocio)
+
+Dos paneles **en vivo** (se actualizan solos cada 30 s) para tus pedidos contra entrega. Hoy muestran **datos de ejemplo** para ver la estructura; la fuente real es intercambiable.
+
+- **Utilidad:** utilidad de entregados, ventas, ticket promedio, tasa de entrega, por cobrar, utilidad esperada, devueltos, descuento por devoluciones (configurable) y gráficos por día y por semana (ventas / utilidad / pedidos), con selector de período.
+- **Admin Aliclick:** alertas (novedades, oficina pasados del plazo, sin despachar), KPIs, semáforo de transportadoras, pedidos por estado, tendencia diaria, pedidos por departamento, productos más vendidos y tabla de pedidos con filtros; pestañas Oficina, Proveedores, Novedades, Rendimiento y Pagos.
+- **Conectar Aliclick:** falta la documentación de su API. Cuando se tenga: definir `ALICLICK_API_URL` y `ALICLICK_API_KEY` y `PINCEL_FUENTE_PEDIDOS=aliclick`, y completar el conector en `pincel_ia/utilidad.py` y `pincel_ia/operacion.py` (convertir cada pedido al formato normalizado que está documentado al inicio de cada archivo). El resto del panel no cambia.
+
 ## Editor de video
 
 Menú **Video**: un editor por línea de tiempo, al estilo CapCut, que funciona dentro de tu navegador. No sube nada al servidor, así que también funciona en Vercel sin límites de tamaño.

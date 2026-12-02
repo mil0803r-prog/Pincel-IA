@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Clapperboard, FolderKanban, Globe, Images, LayoutDashboard, LogOut, Menu as MenuIcon, Moon, PanelsTopLeft, Plug, Puzzle, Rocket, Search, Sun, type LucideIcon } from "lucide-react";
+import { Clapperboard, FolderKanban, Globe, Images, LayoutDashboard, LogOut, Menu as MenuIcon, Moon, PanelsTopLeft, Plug, Puzzle, Rocket, Search, Sun, TrendingUp, Truck, type LucideIcon } from "lucide-react";
 import { Logo, useToast } from "./ui";
 import { Campanita, PanelAvisos, avisosDelNavegadorActivos, useAvisos } from "./Avisos";
 import Paleta from "./Paleta";
@@ -22,6 +22,7 @@ const GRUPOS: { titulo: string; modulos: Modulo[] }[] = [
       { ruta: "/video", nombre: "Video", icono: Clapperboard },
     ],
   },
+  ...(DEMO ? [] : [{ titulo: "Negocio", modulos: [{ ruta: "/utilidad", nombre: "Utilidad", icono: TrendingUp }, { ruta: "/aliclick", nombre: "Admin Aliclick", icono: Truck }] }]),
   // el constructor necesita el servidor (renderiza las páginas en Python): no existe en el modo demo
   ...(DEMO ? [] : [{ titulo: "Sitios", modulos: [{ ruta: "/sitios", nombre: "Sitios y tiendas", icono: Rocket }] }]),
   {

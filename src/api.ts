@@ -120,6 +120,45 @@ export type EstadoCF = {
 };
 export type ResultadoCF = EstadoCF & { archivos: number; avisos: string[] };
 
+export type PuntoUtilidad = { etiqueta: string; ventas: number; utilidad: number; pedidos: number };
+export type ResumenUtilidad = {
+  periodo: string; periodo_etiqueta: string; fuente: string; fuente_nombre: string; es_ejemplo: boolean;
+  periodos: { id: string; nombre: string }[]; costo_devolucion: number | null; actualizado: string;
+  kpis: {
+    utilidad_entregados: number; ventas_entregadas: number; entregados: number; ticket_promedio: number; pedidos: number; en_curso: number;
+    tasa_entrega: number | null; devueltos: number; cancelados: number; por_cobrar: number; utilidad_esperada: number;
+    utilidad_por_entregado: number; pct_devueltos: number | null; valor_devuelto: number; descuento_devoluciones: number | null; utilidad_neta: number | null;
+  };
+  por_dia: PuntoUtilidad[]; por_semana: PuntoUtilidad[];
+};
+
+export type PedidoOp = {
+  id: string; fecha: string; estado: string; grupo: "entregado" | "proceso" | "novedad" | "devolucion"; dias: number; cliente: string; ciudad: string;
+  departamento: string; direccion: string; transportadora: string; guia: string; proveedor: string; producto: string; unidades: number;
+  venta: number; costo: number; flete: number; utilidad: number;
+};
+export type TransportadoraOp = {
+  nombre: string; pedidos: number; entregados: number; devueltos: number; en_proceso: number; novedades: number;
+  recaudo: number; utilidad: number; efectividad: number | null; semaforo: string;
+};
+export type ResumenOp = {
+  fuente_nombre: string; es_ejemplo: boolean; plazo_oficina: number; actualizado: string;
+  alertas: { novedades: number; oficina_tarde: number; oficina: number; sin_despachar: number };
+  kpis: {
+    pedidos: number; recaudo_total: number; ticket_promedio: number; utilidad_entregada: number; margen: number | null; utilidad_promedio: number;
+    entregados: number; pct_entregados: number | null; recaudado_entregados: number; devoluciones: number; pct_devoluciones: number | null;
+    en_proceso: number; novedades: number; por_cobrar: number; en_transito: number; entrega_promedio: number | null; entrega_maxima: number | null;
+    perdida_devoluciones: number;
+  };
+  atencion: PedidoOp[]; transportadoras: TransportadoraOp[];
+  por_estado: { estado: string; grupo: PedidoOp["grupo"]; cantidad: number; pct: number }[];
+  tendencia: { fecha: string; pedidos: number; recaudo: number }[];
+  por_departamento: { departamento: string; pedidos: number }[];
+  productos: { producto: string; unidades: number; pedidos: number }[];
+  proveedores: { proveedor: string; pedidos: number; retrasos: number }[];
+  pedidos: PedidoOp[];
+};
+
 export class ApiError extends Error {
   status: number;
   constructor(msg: string, status: number) {
@@ -239,6 +278,9 @@ const apiReal = {
   cfGuardar: (id: string, cambios: Partial<{ admin_key: string; turnstile_secret: string; auto: boolean }>) =>
     pedir<EstadoCF>(`/api/sitios/${id}/cloudflare`, { method: "PUT", body: json(cambios) }),
   cfPublicar: (id: string) => pedir<ResultadoCF>(`/api/sitios/${id}/cloudflare/publicar`, { method: "POST" }),
+  utilidad: (periodo: string) => pedir<ResumenUtilidad>(`/api/utilidad?periodo=${encodeURIComponent(periodo)}`),
+  guardarCostoDevolucion: (valor: string) => pedir<{ costo_devolucion: number | null }>("/api/utilidad/config", { method: "PUT", body: json({ costo_devolucion: valor }) }),
+  operacion: () => pedir<ResumenOp>("/api/operacion"),
   paqueteSitio: (id: string) => pedir<PlanPaquete>(`/api/sitios/${id}/paquete`),
 
   imagenes: (campana?: string, desde = 0, limite = 60) => {
