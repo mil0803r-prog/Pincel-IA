@@ -13,7 +13,7 @@ import { Motor } from "../editor/motor";
 import { capturarFotograma, descargar, extraerAudio, importarArchivo, olvidarBuffer, sinExtension } from "../editor/medios";
 import { aplicarPlantilla, duracionPlantilla, PLANTILLAS, type Plantilla } from "../editor/plantillas";
 import { borrarArchivo, cargarProyecto, guardarArchivo, guardarProyecto } from "../editor/almacen";
-import { exportarAudio, exportarVideo, formatoSalida, medidasSalida, type Calidad } from "../editor/exportar";
+import { exportarAudio, exportarVideo, formatoSalida, medidasSalida, nombreBase, type Calidad } from "../editor/exportar";
 import {
   ANIMACIONES, compactarPrincipal, durClip, duracionProyecto, EFECTOS, FILTROS_BASE, finClip, FORMATOS, nuevoClip, PISTAS, pistaLibre, PRESETS_FILTRO,
   RECORTE_BASE, TEXTO_BASE, tiempo, TRANSICIONES, uid,
@@ -76,6 +76,8 @@ function Exportar({ proyecto, onCerrar }: { proyecto: Proyecto; onCerrar: () => 
   const [fps, setFps] = useState<30 | 60>(30);
   const [estado, setEstado] = useState<"listo" | "video" | "audio" | "hecho">("listo");
   const [progreso, setProgreso] = useState(0);
+  const [nombre, setNombre] = useState(() => nombreBase(proyecto)); // por defecto, el del archivo que importaste
+  const [sinVista, setSinVista] = useState(false);
   const [resultado, setResultado] = useState<{ url: string; blob: Blob; nombre: string } | null>(null);
   const control = useRef<AbortController | null>(null);
   const salida = formatoSalida();
@@ -85,13 +87,16 @@ function Exportar({ proyecto, onCerrar }: { proyecto: Proyecto; onCerrar: () => 
 
   useEffect(() => () => { control.current?.abort(); if (resultado) URL.revokeObjectURL(resultado.url); }, [resultado]);
 
+  const archivoSalida = () => nombre.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").trim() || nombreBase(proyecto);
+
   const video = async () => {
     control.current = new AbortController();
+    setSinVista(false);
     setEstado("video");
     setProgreso(0);
     try {
       const { blob, ext } = await exportarVideo(proyecto, calidad, setProgreso, control.current.signal, fps);
-      setResultado({ url: URL.createObjectURL(blob), blob, nombre: `${proyecto.nombre}.${ext}` });
+      setResultado({ url: URL.createObjectURL(blob), blob, nombre: `${archivoSalida()}.${ext}` });
       setEstado("hecho");
     } catch (e) {
       setEstado("listo");
@@ -102,7 +107,7 @@ function Exportar({ proyecto, onCerrar }: { proyecto: Proyecto; onCerrar: () => 
     setEstado("audio");
     try {
       const blob = await exportarAudio(proyecto);
-      setResultado({ url: URL.createObjectURL(blob), blob, nombre: `${proyecto.nombre} (audio).wav` });
+      setResultado({ url: URL.createObjectURL(blob), blob, nombre: `${archivoSalida()}.wav` });
       setEstado("hecho");
     } catch (e) {
       setEstado("listo");
@@ -115,10 +120,11 @@ function Exportar({ proyecto, onCerrar }: { proyecto: Proyecto; onCerrar: () => 
       {estado === "hecho" && resultado ? (
         <div className="stack gap-12">
           {resultado.blob.type.startsWith("video") ? (
-            <video className="ed-resultado" src={resultado.url} controls playsInline />
+            <video className="ed-resultado" src={resultado.url} controls playsInline preload="auto" onError={() => setSinVista(true)} />
           ) : (
             <audio src={resultado.url} controls style={{ width: "100%" }} />
           )}
+          {sinVista && <p className="small" style={{ color: "var(--warning)" }}>Tu navegador no puede mostrar la vista previa, pero el archivo se guardó completo. Descárgalo y ábrelo con tu reproductor.</p>}
           <div className="row between wrap gap-8">
             <span className="subtle small">{resultado.nombre} · {(resultado.blob.size / 1048576).toFixed(1)} MB</span>
             <div className="row gap-8">
@@ -146,6 +152,11 @@ function Exportar({ proyecto, onCerrar }: { proyecto: Proyecto; onCerrar: () => 
             <Segmentos opciones={[{ id: 720 as Calidad, nombre: "720p · más liviano" }, { id: 1080 as Calidad, nombre: "1080p · máxima" }]} valor={calidad} onCambio={setCalidad} />
             <Segmentos opciones={[{ id: 30 as const, nombre: "30 fps" }, { id: 60 as const, nombre: "60 fps · más fluido" }]} valor={fps} onCambio={setFps} />
             <span className="hint">{m.ancho} × {m.alto} px · {salida ? salida.ext.toUpperCase() : "no disponible en este navegador"}</span>
+          </div>
+          <div className="field">
+            <label htmlFor="ex-nombre">Nombre del archivo</label>
+            <input id="ex-nombre" className="input" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+            <span className="hint">Por defecto, el mismo nombre del archivo que importaste. Se guarda como {archivoSalida()}.{salida?.ext ?? "mp4"}</span>
           </div>
           <button className="btn glow lg block" disabled={!salida || dur <= 0} onClick={video}><Film size={17} /> Exportar video</button>
           <button className="btn block" disabled={!tieneAudio} onClick={audio}><AudioLines size={16} /> Exportar solo el audio (WAV)</button>

@@ -149,9 +149,10 @@ Menú **Video**: un editor por línea de tiempo, al estilo CapCut, que funciona 
   - **Subtítulos desde un guion:** pegas el texto y se reparten a lo largo del video.
 - **Formatos:** 9:16, 16:9, 1:1 y 4:5.
 - **Exportar:**
-  - Video en MP4 (o WebM si el navegador no tiene MP4), en 720p o 1080p, a 30 o 60 fps.
+  - Video en **MP4 real** (H.264 + audio, con la duración exacta y la cabecera al inicio, así que abre en cualquier reproductor y se puede adelantar), en 720p o 1080p, a 30 o 60 fps.
+  - **El archivo se llama igual que el que importaste** (por ejemplo `ficha_producto.mp4`); puedes cambiar el nombre antes de exportar.
   - O solo el audio mezclado, en WAV.
-  - La exportación tarda lo mismo que dura el video. Usa Chrome o Edge en computadora.
+  - La exportación tarda lo mismo que dura el video. Usa Chrome o Edge en computadora; en navegadores sin WebCodecs se graba con el método anterior.
 - **Guardado:** los proyectos se guardan solos en este navegador.
 
 ## Lo que tienes que saber
